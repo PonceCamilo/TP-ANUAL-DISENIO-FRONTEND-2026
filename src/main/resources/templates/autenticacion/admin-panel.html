@@ -27,11 +27,12 @@
       <p class="suave chico" role="status" th:if="${pendientesNoDisponibles}">No pudimos cargar las donaciones pendientes. Recargá para volver a intentar.</p>
       <p class="suave chico" th:if="${pendientesNoDisponibles != true and #lists.isEmpty(pendientesPreview)}">No hay donaciones pendientes de asignar.</p>
       <ul class="lista" th:if="${!#lists.isEmpty(pendientesPreview)}">
-        <li class="item" th:each="p : ${pendientesPreview}">
+        <li class="item admin-pendiente" th:each="p : ${pendientesPreview}">
           <div class="item-cuerpo">
             <span class="icono-circulo"><svg th:replace="~{comun/fragmentos/componentes :: ic('target')}"></svg></span>
             <div>
-              <p class="item-titulo" th:text="${p.donacion.descripcion}">Descripción</p>
+              <p class="item-titulo"><a class="admin-pendiente-detalle" th:href="@{/admin/donaciones/{id}(id=${p.idDonacion})}"
+                                      th:text="${p.donacion.descripcion}" data-carga>Descripción</a></p>
               <p class="suave chico">
                 <span th:text="${p.donacion['subcategoria'] != null ? p.donacion['subcategoria'] : 'Donación'}">Alimentos</span><th:block th:each="b : ${p.donacion['bienes']}"> · <span th:text="${b['cantidad']} + ' ' + ${b['unidad']} + ' de ' + ${b['descripcion']}">4 kg de Arroz</span></th:block>
                 <span th:if="${p['nombreDonante'] != null}" th:text="'· de ' + ${p['nombreDonante']}">· de Donante</span>
@@ -52,7 +53,9 @@
       <p class="suave chico" role="status" th:if="${flotaNoDisponible}">No pudimos cargar la flota. Recargá para volver a intentar.</p>
       <p class="suave chico" th:if="${flotaNoDisponible != true and #lists.isEmpty(flotaPreview)}">Todavía no hay camiones cargados.</p>
       <ul class="lista" th:if="${!#lists.isEmpty(flotaPreview)}">
-        <li class="item" th:each="c : ${flotaPreview}">
+        <li th:each="c : ${flotaPreview}">
+          <a class="item" th:href="@{/admin/flota/{id}(id=${c.id})}" data-carga
+             th:aria-label="|Ver detalle del camión ${c.patente}|">
           <div class="item-cuerpo">
             <span class="icono-circulo"><svg th:replace="~{comun/fragmentos/componentes :: ic('truck')}"></svg></span>
             <div>
@@ -63,6 +66,7 @@
           <span class="estado"
                 th:classappend="${c.estado == 'DISPONIBLE'} ? 'estado-ok' : (${c.estado == 'EN_RUTA'} ? 'estado-info' : 'estado-warn')"
                 th:text="${c.estado}">DISPONIBLE</span>
+          </a>
         </li>
       </ul>
     </section>

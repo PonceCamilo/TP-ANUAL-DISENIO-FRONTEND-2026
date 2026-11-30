@@ -2,7 +2,7 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{comun/fragmentos/base :: pagina('Elegir entidad', ~{::main})}">
 <body>
 <main id="contenido" tabindex="-1">
-  <div class="contenedor">
+  <div class="contenedor admin-asignacion">
     <nav th:replace="~{donaciones/admin/fragmentos :: pestanias(${pestania})}"></nav>
     <nav class="migas" aria-label="Ruta"><a th:href="@{/admin/donaciones/{id}(id=${donacion.id})}" data-carga><svg th:replace="~{comun/fragmentos/componentes :: ic('arrow-left')}"></svg>Volver a la donación</a></nav>
 
@@ -33,7 +33,7 @@
             <div>
               <p class="item-titulo" style="margin:0">
                 <span class="solo-lectores" th:text="'Puesto ' + ${ei.count} + ': '"></span>
-                <span th:text="${e.razonSocial}">Comedor Los Pibes</span>
+                <a th:href="@{/admin/entidades/{id}(id=${e.id})}" th:text="${e.razonSocial}" data-carga>Comedor Los Pibes</a>
                 <span class="estado estado-ok" th:if="${e.recomendada}" title="La proponen todos los algoritmos">Recomendada</span>
               </p>
               <p class="suave chico" style="margin:0" th:if="${!#strings.isEmpty(e.localidad)}"
@@ -49,6 +49,26 @@
                 </li>
               </ul>
               <p class="suave chico" style="margin:0" th:if="${e.necesidades.isEmpty()}">No tiene una necesidad abierta de esta subcategoría.</p>
+              <details class="admin-necesidades">
+                <summary>Ver necesidades y campañas</summary>
+                <p class="suave chico" th:unless="${e.necesidadesDisponibles}" role="status">No pudimos cargar el detalle de las necesidades.</p>
+                <p class="suave chico" th:if="${e.necesidadesDisponibles and e.todasLasNecesidades.isEmpty()}">Esta entidad todavía no tiene necesidades cargadas.</p>
+                <ul class="lista" th:if="${!e.todasLasNecesidades.isEmpty()}">
+                  <li class="admin-necesidad" th:each="n : ${e.todasLasNecesidades}">
+                    <div class="fila espaciado">
+                      <strong th:text="${n.nombre}">Arroz</strong>
+                      <span class="estado estado-ok" th:if="${n.satisfecha}">Cubierta</span>
+                      <span class="estado" th:unless="${n.satisfecha}" th:text="|Faltan ${n.falta} ${n.unidad}|">Faltan 20 kg</span>
+                    </div>
+                    <p class="suave chico" th:text="|${n.campania} · ${n.subcategoria} · ${n.tipo}|">Campaña · Alimentos</p>
+                    <p class="chico" th:if="${!#strings.isEmpty(n.descripcion)}" th:text="${n.descripcion}">Descripción</p>
+                    <progress class="incentivos-progreso" max="100" th:value="${n.porcentaje}"
+                              th:aria-label="|Avance de ${n.nombre}|"></progress>
+                    <p class="suave chico" th:text="|Recibió ${n.recibida} de ${n.objetivo} ${n.unidad} · ${n.porcentaje}%|">Recibió 10 de 30 kg</p>
+                  </li>
+                </ul>
+                <a class="btn btn-secundario btn-chico" th:href="@{/admin/entidades/{id}(id=${e.id})}" data-carga>Ver entidad completa</a>
+              </details>
             </div>
           </div>
           <form th:if="${asignable}" method="post" th:action="@{/admin/donaciones/{id}/asignar(id=${donacion.id})}" data-carga>
@@ -64,6 +84,10 @@
     <th:block th:if="${candidatas.isEmpty()}">
       <div th:replace="~{comun/fragmentos/componentes :: vacio('search', 'No hay entidades candidatas', 'Ninguna entidad tiene necesidades abiertas que coincidan con esta donación por ahora.', null, null)}"></div>
     </th:block>
+    <div class="fila seccion">
+      <a class="btn btn-secundario" th:href="@{/admin/entidades}" data-carga><svg th:replace="~{comun/fragmentos/componentes :: ic('building')}"></svg>Consultar entidades</a>
+      <a class="btn btn-secundario" th:href="@{/admin/entidades/necesidades}" data-carga><svg th:replace="~{comun/fragmentos/componentes :: ic('target')}"></svg>Consultar todas las necesidades</a>
+    </div>
   </div>
 </main>
 </body>

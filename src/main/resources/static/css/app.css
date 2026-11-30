@@ -181,6 +181,11 @@ main:focus { outline: none; }
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); transition: box-shadow var(--transicion), border-color var(--transicion); }
 a.item { text-decoration: none; color: inherit; }
 a.item:hover, .item:hover { border-color: var(--c-ruta); box-shadow: var(--sombra); }
+.admin-pendiente { position: relative; }
+.admin-pendiente-detalle { color: inherit; text-decoration: none; }
+.admin-pendiente-detalle::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.admin-pendiente > .btn { position: relative; z-index: 1; }
+.admin-pendiente:focus-within { outline: 3px solid var(--c-foco); outline-offset: 2px; }
 .item-titulo { font-weight: 700; margin: 0; }
 .item .icono-circulo { width: 44px; height: 44px; border-radius: 50%; background: var(--c-ruta-tinte); color: var(--c-ruta); display: grid; place-items: center; flex: none; }
 .item-cuerpo { display: flex; gap: var(--s-3); align-items: center; flex: 1; min-width: 12rem; }
@@ -365,8 +370,24 @@ details.demo summary { cursor: pointer; color: var(--c-texto-suave); min-height:
 /* La barra de administración usa más ancho que el contenido en escritorio. */
 @media (min-width: 48.01rem) {
   .barra-admin .contenedor { max-width: 90rem; }
+  .barra-admin .marca, .barra-admin .menu-cuenta { flex-shrink: 0; }
+  .barra-admin .nav-principal { min-width: 0; }
+  .barra-admin .nav-admin { justify-content: center; }
   .nav-admin a { white-space: nowrap; }
 }
+@media (min-width: 48.01rem) and (max-width: 75rem) {
+  .barra-admin .contenedor { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2); padding-top: var(--s-2); padding-bottom: var(--s-2); }
+  .barra-admin .marca { grid-column: 1; grid-row: 1; justify-self: start; }
+  .barra-admin .menu-cuenta { grid-column: 2; grid-row: 1; }
+  .barra-admin .nav-principal { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+  .barra-admin .nav-admin { justify-content: flex-start; }
+}
+.admin-asignacion .admin-necesidades { margin-top: var(--s-3); border-top: 1px solid var(--c-linea); padding-top: var(--s-2); }
+.admin-asignacion .admin-necesidades summary { cursor: pointer; padding: var(--s-2) 0; color: var(--c-ruta); font-weight: 600; }
+.admin-asignacion .admin-necesidades summary:focus-visible { outline: 3px solid var(--c-foco); outline-offset: 2px; }
+.admin-asignacion .admin-necesidad { margin: var(--s-3) 0; padding: var(--s-3); background: var(--c-papel); border: 1px solid var(--c-linea); border-radius: var(--r-md); }
+.admin-asignacion .admin-necesidad p { margin: var(--s-1) 0; }
+.admin-asignacion .item-candidata .item-cuerpo > div { width: 100%; }
 
 /* qué lleva cada parada y qué le falta a cada entidad candidata */
 .carga-parada, .necesidades-candidata { margin: var(--s-2) 0 0; padding-left: var(--s-4); font-size: var(--t-sm); }

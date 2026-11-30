@@ -346,6 +346,38 @@ class PantallasCorregidasTest {
     }
 
     @Test
+    @DisplayName("Asignación muestra las necesidades completas y conserva la decisión de administración")
+    void necesidadesAlAsignar() throws Exception {
+        UUID entidad = UUID.randomUUID();
+        Map<String, Object> candidata = Map.of("id", entidad.toString(), "razonSocial", "Comedor Sur");
+        when(donaciones.donacion(donacion)).thenReturn(Map.of("id", donacion.toString(),
+                "descripcion", "Arroz", "subcategoria", "Alimentos", "estado", "EN_DEPOSITO"));
+        when(donaciones.candidatos(donacion)).thenReturn(Map.of("rankings",
+                List.of(Map.of("algoritmo", "PRIORIDAD_SUBATENDIDOS", "entidades", List.of(candidata)))));
+        when(donaciones.entidad(entidad)).thenReturn(Map.of("id", entidad.toString(), "razonSocial", "Comedor Sur",
+                "campanias", List.of(Map.of("descripcionGeneral", "Comedor de invierno", "necesidades",
+                        List.of(Map.of("nombre", "Cuadernos", "subcategoria", "Útiles escolares",
+                                "cantidadObjetivo", 30, "cantidadRecibida", 10, "unidad", "unidades",
+                                "tipo", "EXTRAORDINARIA", "satisfecha", false))))));
+        mvc.perform(get("/admin/donaciones/" + donacion + "/candidatos")
+                        .sessionAttr(SesionUsuario.ATRIBUTO, sesion(SesionUsuario.ADMINISTRADOR)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Cuadernos")))
+                .andExpect(content().string(containsString("Comedor de invierno")))
+                .andExpect(content().string(containsString("Faltan 20 unidades")))
+                .andExpect(content().string(containsString("/admin/entidades/" + entidad)))
+                .andExpect(content().string(containsString("Asignar a Comedor Sur")))
+                .andExpect(content().string(containsString("Repartir entre varias")));
+
+        when(donaciones.entidad(entidad)).thenThrow(new ApiException("Servicio no disponible", 503));
+        mvc.perform(get("/admin/donaciones/" + donacion + "/candidatos")
+                        .sessionAttr(SesionUsuario.ATRIBUTO, sesion(SesionUsuario.ADMINISTRADOR)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("No pudimos cargar el detalle")))
+                .andExpect(content().string(containsString("Asignar a Comedor Sur")));
+    }
+
+    @Test
     @DisplayName("Campanita: la cantidad de avisos sin leer, en rojo")
     void campanita() throws Exception {
         when(notificaciones.cantidadSinLeer(anyList())).thenReturn(3L);

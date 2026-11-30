@@ -6,6 +6,7 @@ import ar.utn.donatrack.frontend.comun.util.Mapas;
 import ar.utn.donatrack.frontend.donaciones.services.Candidatos;
 import ar.utn.donatrack.frontend.donaciones.services.DonacionesApi;
 import ar.utn.donatrack.frontend.donaciones.services.Pagina;
+import ar.utn.donatrack.frontend.donaciones.services.Necesidades;
 import ar.utn.donatrack.frontend.donaciones.services.Transiciones;
 
 import java.time.LocalDate;
@@ -190,7 +191,22 @@ public class AdminDonacionesController {
         }
         model.addAttribute("donacion", donacion);
         model.addAttribute("rankings", rankings);
-        model.addAttribute("candidatas", Candidatos.unificados(respuesta, Mapas.texto(donacion, "subcategoria")));
+        List<Map<String, Object>> candidatas = Candidatos.unificados(respuesta, Mapas.texto(donacion, "subcategoria"));
+        for (Map<String, Object> candidata : candidatas) {
+            try {
+                List<Map<String, Object>> necesidades = Necesidades.de(api.entidad(UUID.fromString(Mapas.texto(candidata, "id"))));
+                candidata.put("todasLasNecesidades", necesidades);
+                candidata.put("necesidades", necesidades.stream()
+                        .filter(n -> !Boolean.TRUE.equals(n.get("satisfecha"))
+                                && Mapas.igual(Mapas.texto(n, "subcategoria"), Mapas.texto(donacion, "subcategoria")))
+                        .toList());
+                candidata.put("necesidadesDisponibles", true);
+            } catch (ApiException e) {
+                candidata.put("todasLasNecesidades", List.of());
+                candidata.put("necesidadesDisponibles", false);
+            }
+        }
+        model.addAttribute("candidatas", candidatas);
         model.addAttribute("coincidencias", Mapas.lista(respuesta.get("coincidencias")));
         model.addAttribute("asignable", "EN_DEPOSITO".equals(Mapas.texto(donacion, "estado")));
         model.addAttribute("pestania", "por-asignar");
