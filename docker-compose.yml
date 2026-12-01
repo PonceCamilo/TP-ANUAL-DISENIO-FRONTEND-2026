@@ -16,6 +16,8 @@ services:
       SERVICIOS_NOTIFICACIONES_URL: ${SERVICIOS_NOTIFICACIONES_URL:-http://host.docker.internal:8084}
       SERVICIOS_LOGISTICA_URL: ${SERVICIOS_LOGISTICA_URL:-http://host.docker.internal:8085}
       SERVICIOS_AUTENTICACION_URL: ${SERVICIOS_AUTENTICACION_URL:-http://host.docker.internal:8088}
+      # Entrega 7: gRPC de Logística para el mapa en vivo (host:puerto, sin http://).
+      SERVICIOS_LOGISTICA_GRPC: ${SERVICIOS_LOGISTICA_GRPC:-host.docker.internal:9095}
       # La misma clave que en donatrack/.env del back (se lee del .env del front).
       AUTH_FRONTEND_KEY: ${AUTH_FRONTEND_KEY:-}
       # Login con Google (opcional). Se leen del archivo .env, que NO se sube al repo.

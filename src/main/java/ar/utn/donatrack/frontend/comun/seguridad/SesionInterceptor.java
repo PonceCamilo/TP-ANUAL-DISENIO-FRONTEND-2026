@@ -66,7 +66,8 @@ public class SesionInterceptor implements HandlerInterceptor {
             if (sesion != null) {
                 sesion.invalidate();
             }
-            if (ruta.endsWith("/posicion")) {
+            // Entrega 7: /en-vivo también lo abre el mapa por JavaScript (EventSource).
+            if (ruta.endsWith("/posicion") || ruta.endsWith("/en-vivo")) {
                 // El mapa pide la posición con fetch: un 401 le avisa que recargue y vuelva a ingresar.
                 response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
                 return false;

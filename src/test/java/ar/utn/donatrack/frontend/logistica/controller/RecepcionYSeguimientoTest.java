@@ -5,6 +5,7 @@ import ar.utn.donatrack.frontend.comun.exceptions.SesionVencidaException;
 import ar.utn.donatrack.frontend.comun.seguridad.SesionUsuario;
 import ar.utn.donatrack.frontend.donaciones.services.DonacionesApi;
 import ar.utn.donatrack.frontend.logistica.services.LogisticaApi;
+import ar.utn.donatrack.frontend.logistica.services.SeguimientoEnVivo;
 
 import java.time.Instant;
 import java.util.List;
@@ -51,7 +52,7 @@ class RecepcionYSeguimientoTest {
     @BeforeEach
     void preparar() {
         mvc = MockMvcBuilders.standaloneSetup(new RecepcionController(logistica),
-                new SeguimientoController(logistica, donaciones)).build();
+                new SeguimientoController(logistica, donaciones, mock(SeguimientoEnVivo.class))).build();
     }
 
     private static SesionUsuario conRol(String rol) {

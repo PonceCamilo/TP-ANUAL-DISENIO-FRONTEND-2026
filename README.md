@@ -30,6 +30,7 @@ Abrí http://localhost:8080 (Codespaces: puerto 8080 en la pestaña *Puertos*). 
 | `SERVICIOS_INCENTIVOS_URL` | incentivos | `…:8083` |
 | `SERVICIOS_NOTIFICACIONES_URL` | notificaciones | `…:8084` |
 | `SERVICIOS_LOGISTICA_URL` | logística | `…:8085` |
+| `SERVICIOS_LOGISTICA_GRPC` | logística por gRPC, para el mapa en vivo (`host:puerto`, sin `http://`) | `…:9095` |
 | `SERVICIOS_AUTENTICACION_URL` | autenticación | `…:8088` |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | login con Google | vacío (el botón no aparece) |
 | `AUTH_FRONTEND_KEY` | clave compartida con Autenticación y Notificaciones (al menos 32 caracteres, la misma en el back) | vacío (no se pueden vincular perfiles ni activar cuentas) |
@@ -47,6 +48,20 @@ Abrí http://localhost:8080 (Codespaces: puerto 8080 en la pestaña *Puertos*). 
 | Todos | Inicio · Ingresar · Crear cuenta · Error |
 | Donante | Inicio · Donar · Donaciones → Seguimiento · Avisos · Registro |
 | Entidad | Mi entidad (campañas y necesidades) → Nueva campaña / necesidad · Disponibles · Recepciones · Avisos · Registro de la entidad |
+
+## Entrega 7 · Mapa de seguimiento en vivo (gRPC)
+El mapa de una ruta (`/tracking/ruta/{id}`) ya no pregunta cada 15 segundos dónde está el camión: Logística **empuja** cada cambio.
+```
+Navegador ──SSE──► Front (SeguimientoController /en-vivo) ──gRPC SeguirRuta──► servicio-logistica :9095
+```
+- El navegador no habla gRPC: el servidor del front abre el flujo (`SeguimientoEnVivoGrpc`, con el JWT de la persona en la metadata) y le pasa cada actualización al mapa por **Server-Sent Events** (`EventSource`).
+- Eventos: `posicion` (mismo formato que `/posicion`, más el avance de las entregas), `fin` (la ruta terminó) y `falla` (401 recarga, 403 deja de seguir, otro vuelve a consultar).
+- Los permisos son los de siempre: antes de abrir el flujo se hace el mismo control que en `/posicion` (la persona donante, con Donaciones), y Logística los vuelve a controlar con el JWT.
+- **Respaldo:** si el navegador no soporta SSE, o el flujo no se puede abrir (Logística caída, demasiados mapas abiertos), el mapa vuelve solo a consultar `/posicion` cada 15 segundos.
+- Cada 25 segundos se manda un latido: si el navegador se fue sin avisar, se corta el flujo en Logística.
+- El contrato es una **copia** de `logistica.proto` del back (`src/main/proto/`): si cambia allá, hay que copiarlo acá.
+
+Además, si un servicio responde **429** (límite de pedidos de la Entrega 7), el aviso dice cuántos segundos esperar.
 
 ## Diseño
 Tokens en `static/css/tokens.css` (colores, tipografías Bricolage Grotesque + Instrument Sans, espacios, objetivo táctil mínimo de 48 px). Contraste AA, foco visible, navegación inferior en celular, loader si un pedido pasa los 300 ms, toasts, banners y modales.
