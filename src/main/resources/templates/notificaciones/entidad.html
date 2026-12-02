@@ -5,12 +5,32 @@
   <div class="contenedor">
     <nav class="migas" aria-label="Ruta"><a th:href="@{/entidad/panel}" data-carga><svg th:replace="~{comun/fragmentos/componentes :: ic('arrow-left')}"></svg>Mi entidad</a></nav>
     <div class="encabezado-pagina"><div><h1>Avisos</h1><p>Los mensajes que enviamos a tu entidad.</p></div></div>
+<div id="lista-notificaciones">
     <th:block th:if="${!notificaciones.isEmpty()}">
       <ul th:replace="~{comun/fragmentos/componentes :: avisos(${notificaciones})}"></ul>
     </th:block>
     <th:block th:if="${notificaciones.isEmpty()}">
       <div th:replace="~{comun/fragmentos/componentes :: vacio('bell', 'Sin avisos por ahora', 'Te avisamos cuando se asigne una donación o cuando salga a camino.', null, null)}"></div>
     </th:block>
+    </div>
+    <script>
+      // Entrega 7: cuando llega una notificación por el stream en tiempo real
+      // (ver app.js), volvemos a pedir esta misma página y reemplazamos solo la
+      // lista, sin recargar.
+      window.addEventListener('donatrack:notificacion', function () {
+        fetch(window.location.pathname, { headers: { 'X-Requested-With': 'fetch' } })
+          .then(function (r) { return r.ok ? r.text() : null; })
+          .then(function (html) {
+            if (!html) return;
+            var recibido = new DOMParser().parseFromString(html, 'text/html');
+            var actual = document.getElementById('lista-notificaciones');
+            var nuevo = recibido.getElementById('lista-notificaciones');
+            if (actual && nuevo) actual.innerHTML = nuevo.innerHTML;
+          })
+          .catch(function () { /* se corrige en el próximo evento */ });
+      });
+    </script>
+
   </div>
 </main>
 </body>

@@ -329,4 +329,43 @@
     a.addEventListener('input', revisar);
     b.addEventListener('input', revisar);
   });
+
+  // ---- notificaciones en tiempo real (Entrega 7: gRPC Suscribir vía SSE) ---------
+  // Solo si hay sesión iniciada (el nav con la campanita existe) y el navegador
+  // soporta EventSource. Si el back no responde todavía, el propio EventSource
+  // reintenta solo (reconexión nativa), así que no hace falta nada más acá.
+  var navConCampanita = document.querySelector('.nav-icono');
+  if (navConCampanita && window.EventSource) {
+    var fuente = new EventSource('/notificaciones/eventos');
+    fuente.addEventListener('actualizacion', function () {
+      actualizarCampanita();
+      // Para que la pantalla de notificaciones (si está abierta) refresque su lista,
+      // sin que este script tenga que conocerla.
+      window.dispatchEvent(new CustomEvent('donatrack:notificacion'));
+    });
+  }
+
+  // Vuelve a pedir la página actual (misma URL, GET normal) y actualiza solo el
+  // numerito de la campanita con lo que venga, sin recargar nada más.
+  function actualizarCampanita() {
+    fetch(window.location.pathname, { headers: { 'X-Requested-With': 'fetch' } })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (html) {
+        if (!html) return;
+        var recibido = new DOMParser().parseFromString(html, 'text/html');
+        var contenedor = document.querySelector('.nav-icono');
+        var actual = document.querySelector('.badge-no-leidas');
+        var nuevo = recibido.querySelector('.badge-no-leidas');
+        if (!contenedor) return;
+        if (nuevo && actual) {
+          actual.textContent = nuevo.textContent;
+          actual.setAttribute('aria-label', nuevo.getAttribute('aria-label'));
+        } else if (nuevo && !actual) {
+          contenedor.insertAdjacentHTML('beforeend', nuevo.outerHTML);
+        } else if (!nuevo && actual) {
+          actual.remove();
+        }
+      })
+      .catch(function () { /* sin red o sesión vencida: no rompemos nada, se corrige en la próxima */ });
+  }
 })();
