@@ -137,10 +137,10 @@ class FormularioYUbicacionTest {
     }
 
     @Test
-    @DisplayName("Los links de \"Mis donaciones\" conservan estado, varias subcategorías (codificadas) y la página")
+    @DisplayName("Los links de \"Mis donaciones\" conservan estado, varias categorías y la página")
     void linksDeMisDonaciones() {
-        assertThat(DonanteDonacionesController.urlDeMisDonaciones("ENTREGADA", List.of("Útiles escolares", "Abrigo"), 2))
-                .isEqualTo("/donante/donaciones?estado=ENTREGADA&subcategoria=%C3%9Atiles%20escolares&subcategoria=Abrigo&page=2");
+        assertThat(DonanteDonacionesController.urlDeMisDonaciones("ENTREGADA", List.of("UTILES_ESCOLARES", "ROPA"), 2))
+                .isEqualTo("/donante/donaciones?estado=ENTREGADA&categoria=UTILES_ESCOLARES&categoria=ROPA&page=2");
         assertThat(DonanteDonacionesController.urlDeMisDonaciones("", List.of(), 1)).isEqualTo("/donante/donaciones");
     }
 }

@@ -50,17 +50,26 @@ class AdminControllersTest {
         void listado() {
             api.pagina = new Pagina(List.of(Map.of("id", "d1")), 1, 3, 45);
 
-            String vista = controller.listado("EN_DEPOSITO", "abrigo", "2026-10-01", "2026-10-31", true, 1, model);
+            String vista = controller.listado("EN_DEPOSITO", "ropa", "2026-10-01", "2026-10-31", true, 1, model);
 
             assertThat(vista).isEqualTo("donaciones/admin/donaciones");
             assertThat(api.filtrosPedidos).containsEntry("estado", "EN_DEPOSITO")
+                    .containsEntry("categoria", "ROPA")
                     .containsEntry("desde", LocalDate.of(2026, 10, 1))
                     .containsEntry("vencidas", true);
             assertThat(api.paginaPedida).isEqualTo(1);
             assertThat(model.get("urlAnterior")).isEqualTo(
-                    "/admin/donaciones?estado=EN_DEPOSITO&subcategoria=abrigo&desde=2026-10-01&hasta=2026-10-31&vencidas=true");
+                    "/admin/donaciones?estado=EN_DEPOSITO&categoria=ROPA&desde=2026-10-01&hasta=2026-10-31&vencidas=true");
             assertThat((String) model.get("urlSiguiente")).endsWith("&page=2");
             assertThat(model.get("aviso")).isNull();
+        }
+
+        @Test
+        @DisplayName("Una categoría que no existe no se manda al servicio: se lista sin ese filtro")
+        void categoriaInexistente() {
+            controller.listado(null, "PESCA", null, null, false, 1, model);
+
+            assertThat(api.filtrosPedidos.get("categoria")).isNull();
         }
 
         @Test
@@ -281,6 +290,32 @@ class AdminControllersTest {
             assertThat(api.acciones).isEmpty();
             assertThat((String) toast()).contains("nadie@example.com");
             assertThat(destino).isEqualTo("redirect:/admin/donaciones/nueva");
+        }
+
+        @Test
+        @DisplayName("Registrar con una unidad que no va con el tipo (5 litros de remeras) no llega al servicio")
+        void nuevaConUnidadIncoherente() {
+            api.donanteEncontrado = UUID.randomUUID();
+
+            String destino = controller.registrar("ana@example.com", "Remeras", "Abrigo", null, null, 5,
+                    "litros", true, null, null, flash);
+
+            assertThat(api.cuerpoEnviado).isNull();
+            assertThat((String) toast()).isEqualTo("Ropa y abrigo se mide en unidades, no en litros.");
+            assertThat(tipoDeToast()).isEqualTo("error");
+            assertThat(destino).isEqualTo("redirect:/admin/donaciones/nueva");
+        }
+
+        @Test
+        @DisplayName("Registrar un alimento ya vencido avisa y no llega al servicio")
+        void nuevaVencida() {
+            api.donanteEncontrado = UUID.randomUUID();
+
+            controller.registrar("ana@example.com", "Arroz", "Alimentos", null, null, 2,
+                    "kg", true, LocalDate.now().minusDays(1).toString(), null, flash);
+
+            assertThat(api.cuerpoEnviado).isNull();
+            assertThat((String) toast()).isEqualTo("La fecha de vencimiento no puede ser anterior a hoy.");
         }
 
         @Test

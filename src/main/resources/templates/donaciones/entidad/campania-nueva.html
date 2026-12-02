@@ -5,7 +5,7 @@
   <div class="contenedor">
     <nav class="migas" aria-label="Ruta"><a th:href="@{/entidad/panel}" data-carga><svg th:replace="~{comun/fragmentos/componentes :: ic('arrow-left')}"></svg>Mi entidad</a></nav>
     <div class="encabezado-pagina"><div><h1>Nueva campaña</h1><p>Definí el período y para qué estás juntando donaciones.</p></div></div>
-    <form class="formulario tarjeta" method="post" th:action="@{/entidad/campanias}" data-carga>
+    <form class="formulario tarjeta" method="post" th:action="@{/entidad/campanias}" data-carga data-recordar>
       <div class="campo">
         <label for="descripcionGeneral">¿De qué se trata? <span class="requerido" aria-hidden="true">*</span></label>
         <textarea id="descripcionGeneral" name="descripcionGeneral" required maxlength="300" placeholder="Ej.: Campaña de abrigo para el invierno"></textarea>

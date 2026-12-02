@@ -4,6 +4,7 @@ import ar.utn.donatrack.frontend.comun.exceptions.ApiException;
 import ar.utn.donatrack.frontend.autenticacion.services.AuthClient;
 import ar.utn.donatrack.frontend.comun.seguridad.SesionUsuario;
 import ar.utn.donatrack.frontend.comun.util.Mapas;
+import ar.utn.donatrack.frontend.donaciones.services.Categorias;
 import ar.utn.donatrack.frontend.donaciones.services.DonacionesApi;
 import ar.utn.donatrack.frontend.donaciones.services.Pagina;
 import ar.utn.donatrack.frontend.logistica.services.LogisticaApi;
@@ -34,6 +35,7 @@ public class DonanteDonacionesController {
     private final DonacionesApi api;
     private final AuthClient autenticacion;
     private final LogisticaApi logistica;
+    private final Categorias categorias = new Categorias();
     private static final String PERFIL_PENDIENTE = "perfilPendienteDeVincular";
 
     public DonanteDonacionesController(DonacionesApi api, AuthClient autenticacion, LogisticaApi logistica) {
@@ -54,12 +56,13 @@ public class DonanteDonacionesController {
 
     /**
      * "Mis donaciones" (requisito 5): filtra por estado y por una o más
-     * subcategorías en el servicio, una página por vez. Antes traía todas y
-     * filtraba solo por estado en memoria.
+     * categorías (Alimentos, Ropa y abrigo…) en el servicio, una página por vez.
+     * Las categorías son fijas: antes se ofrecía cada texto que alguien había
+     * cargado ("Arroz", "arroz ", "Alimentos"…) y el filtro no era coherente.
      */
     @GetMapping("/donaciones")
     public String donaciones(@RequestParam(required = false) String estado,
-                             @RequestParam(required = false) List<String> subcategoria,
+                             @RequestParam(required = false) List<String> categoria,
                              @RequestParam(defaultValue = "1") int page,
                              HttpSession sesion, Model model) {
         UUID id = donanteId(sesion);
@@ -67,14 +70,14 @@ public class DonanteDonacionesController {
             return "redirect:/donante/registro";
         }
         String estadoElegido = estado == null || estado.isBlank() ? "" : estado.strip();
-        List<String> elegidas = subcategoria == null ? List.of() : subcategoria.stream()
-                .filter(s -> s != null && !s.isBlank()).map(String::strip).distinct().toList();
+        List<String> elegidas = categoria == null ? List.of() : categoria.stream()
+                .map(categorias::porCodigo).filter(java.util.Objects::nonNull)
+                .map(Categorias.Categoria::codigo).distinct().toList();
         Pagina pagina = api.paginaDeDonacionesDe(id, estadoElegido, elegidas, page);
         model.addAttribute("pagina", pagina);
         model.addAttribute("donaciones", pagina.getContenido());
         model.addAttribute("estadoFiltro", estadoElegido);
-        model.addAttribute("subcategoriasElegidas", elegidas);
-        model.addAttribute("catalogo", catalogoCon(elegidas));
+        model.addAttribute("categoriasElegidas", elegidas);
         model.addAttribute("hayFiltros", !estadoElegido.isEmpty() || !elegidas.isEmpty());
         model.addAttribute("urlAnterior", urlDeMisDonaciones(estadoElegido, elegidas, pagina.getNumero() - 1));
         model.addAttribute("urlSiguiente", urlDeMisDonaciones(estadoElegido, elegidas, pagina.getNumero() + 1));
@@ -97,20 +100,8 @@ public class DonanteDonacionesController {
         return "donaciones/donante/entidades";
     }
 
-    /** El catálogo del servicio más las elegidas, por si alguna ya no figura. Si el catálogo falla, solo las elegidas. */
-    private List<String> catalogoCon(List<String> elegidas) {
-        java.util.LinkedHashSet<String> opciones = new java.util.LinkedHashSet<>();
-        try {
-            opciones.addAll(api.subcategorias());
-        } catch (ApiException e) {
-            // El filtro por subcategoría es accesorio: la lista se muestra igual.
-        }
-        opciones.addAll(elegidas);
-        return List.copyOf(opciones);
-    }
-
     /** Link a otra página de "Mis donaciones" conservando los filtros, con los valores bien codificados. */
-    static String urlDeMisDonaciones(String estado, List<String> subcategorias, int pagina) {
+    static String urlDeMisDonaciones(String estado, List<String> categorias, int pagina) {
         org.springframework.web.util.UriComponentsBuilder url =
                 org.springframework.web.util.UriComponentsBuilder.fromPath("/donante/donaciones");
         Map<String, Object> valores = new java.util.LinkedHashMap<>();
@@ -118,9 +109,9 @@ public class DonanteDonacionesController {
             url.queryParam("estado", "{estado}");
             valores.put("estado", estado);
         }
-        for (int i = 0; i < subcategorias.size(); i++) {
-            url.queryParam("subcategoria", "{subcategoria" + i + "}");
-            valores.put("subcategoria" + i, subcategorias.get(i));
+        for (int i = 0; i < categorias.size(); i++) {
+            url.queryParam("categoria", "{categoria" + i + "}");
+            valores.put("categoria" + i, categorias.get(i));
         }
         if (pagina > DonacionesApi.PRIMERA_PAGINA) {
             url.queryParam("page", pagina);

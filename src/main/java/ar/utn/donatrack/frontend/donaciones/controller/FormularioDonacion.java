@@ -1,12 +1,13 @@
 package ar.utn.donatrack.frontend.donaciones.controller;
 
+import ar.utn.donatrack.frontend.donaciones.services.Categorias;
+
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -16,7 +17,7 @@ import java.util.UUID;
  */
 final class FormularioDonacion {
 
-    private static final Set<String> UNIDADES = Set.of("unidades", "kg", "litros", "cajas");
+    private static final Categorias CATEGORIAS = new Categorias();
 
     private FormularioDonacion() {}
 
@@ -72,6 +73,32 @@ final class FormularioDonacion {
         return null;
     }
 
+    /**
+     * La validación de una donación de un solo bien (la que carga la administración),
+     * con los mensajes sin el "En el bien 1".
+     *
+     * @return el mensaje para mostrar, o null si se puede enviar
+     */
+    static String validarUnico(String descripcion, String subcategoria, String subcategoriaOtra, String detalle,
+                               int cantidad, String unidad, boolean esNuevo, String fechaVencimiento, String foto) {
+        CargaDeDonacion.Bien bien = new CargaDeDonacion.Bien();
+        bien.setSubcategoria(subcategoria);
+        bien.setSubcategoriaOtra(subcategoriaOtra);
+        bien.setDetalle(detalle);
+        bien.setCantidad(String.valueOf(cantidad));
+        bien.setUnidad(unidad);
+        bien.setEsNuevo(String.valueOf(esNuevo));
+        bien.setFechaVencimiento(fechaVencimiento);
+        bien.setFoto(foto);
+        CargaDeDonacion carga = new CargaDeDonacion();
+        carga.setDescripcion(descripcion);
+        carga.setBienes(new ArrayList<>(List.of(bien)));
+        String error = validar(carga);
+        String prefijo = "En el bien 1, ";
+        return error == null || !error.startsWith(prefijo) ? error
+                : error.substring(prefijo.length(), prefijo.length() + 1).toUpperCase() + error.substring(prefijo.length() + 1);
+    }
+
     private static String validarBien(CargaDeDonacion.Bien bien, int numero) {
         String donde = "En el bien " + numero + ", ";
         if (bien == null || bien.getSubcategoria() == null || bien.getSubcategoria().isBlank()) {
@@ -87,8 +114,12 @@ final class FormularioDonacion {
         if (bien.getCantidad() == null || !bien.getCantidad().trim().matches("[1-9]\\d*")) {
             return donde + "la cantidad tiene que ser un número mayor a cero.";
         }
-        if (bien.getUnidad() == null || !UNIDADES.contains(bien.getUnidad())) {
+        if (bien.getUnidad() == null || !Categorias.UNIDADES_DEL_SISTEMA.containsKey(bien.getUnidad())) {
             return donde + "elegí la unidad.";
+        }
+        String unidadIncoherente = errorDeUnidad(bien.getSubcategoria(), bien.getSubcategoriaOtra(), bien.getUnidad());
+        if (unidadIncoherente != null) {
+            return donde + unidadIncoherente.substring(0, 1).toLowerCase() + unidadIncoherente.substring(1);
         }
         boolean conVencimiento = bien.getFechaVencimiento() != null && !bien.getFechaVencimiento().isBlank();
         if (conVencimiento) {
@@ -114,12 +145,24 @@ final class FormularioDonacion {
         return null;
     }
 
+    /**
+     * Si la unidad no va con lo que se dona (5 litros de remeras), el mensaje para
+     * mostrar; si va, null. Con "Otro" se mira lo que se escribió.
+     */
+    static String errorDeUnidad(String subcategoria, String subcategoriaOtra, String unidad) {
+        return CATEGORIAS.errorDeUnidad(tipoElegido(subcategoria, subcategoriaOtra), unidad);
+    }
+
+    private static String tipoElegido(String subcategoria, String subcategoriaOtra) {
+        return "Otro".equals(subcategoria) && subcategoriaOtra != null && !subcategoriaOtra.isBlank()
+                ? subcategoriaOtra.trim()
+                : subcategoria == null ? "" : subcategoria.trim();
+    }
+
     private static Map<String, Object> bien(String subcategoria, String subcategoriaOtra, String detalle,
                                             int cantidad, String unidad, boolean esNuevo,
                                             String fechaVencimiento, String foto) {
-        String tipo = "Otro".equals(subcategoria) && subcategoriaOtra != null && !subcategoriaOtra.isBlank()
-                ? subcategoriaOtra.trim()
-                : subcategoria.trim();
+        String tipo = tipoElegido(subcategoria, subcategoriaOtra);
         Map<String, Object> bien = new LinkedHashMap<>();
         bien.put("subcategoria", tipo);
         bien.put("descripcion", detalle == null || detalle.isBlank() ? tipo : detalle.trim());

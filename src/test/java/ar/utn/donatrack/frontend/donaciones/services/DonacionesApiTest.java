@@ -195,16 +195,16 @@ class DonacionesApiTest {
     class Entrega6 {
 
         @Test
-        @DisplayName("Mis donaciones repite el parámetro subcategoria, uno por cada elegida")
-        void variasSubcategorias() {
+        @DisplayName("Mis donaciones repite el parámetro categoria, uno por cada elegida")
+        void variasCategorias() {
             api.respuestaFija = Map.of("contenido", List.of(), "pagina", 1, "totalPaginas", 0, "totalElementos", 0);
             UUID donante = UUID.randomUUID();
 
-            donaciones.paginaDeDonacionesDe(donante, "ENTREGADA", List.of("Abrigo", "Útiles escolares"), 1);
+            donaciones.paginaDeDonacionesDe(donante, "ENTREGADA", List.of("ROPA", "UTILES_ESCOLARES"), 1);
 
             assertThat(api.urlsPedidas).containsExactly(BASE + "/donaciones?idDonante={idDonante}&estado={estado}"
-                    + "&subcategoria={subcategoria0}&subcategoria={subcategoria1}&page=1&size=20");
-            assertThat(api.variablesPedidas).containsExactly(donante, "ENTREGADA", "Abrigo", "Útiles escolares");
+                    + "&categoria={categoria0}&categoria={categoria1}&page=1&size=20");
+            assertThat(api.variablesPedidas).containsExactly(donante, "ENTREGADA", "ROPA", "UTILES_ESCOLARES");
         }
 
         @Test

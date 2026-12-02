@@ -8,7 +8,7 @@
     <div class="encabezado-pagina"><div><h1>Registrar una entidad beneficiaria</h1>
       <p>Con la ubicación, las donaciones que reciba aparecen en el mapa de la página de inicio.</p></div></div>
 
-    <form class="formulario tarjeta" method="post" th:action="@{/admin/entidades/nueva}" data-carga>
+    <form class="formulario tarjeta" method="post" th:action="@{/admin/entidades/nueva}" data-carga data-recordar>
       <p class="ayuda">Los campos con <span class="requerido">*</span> son obligatorios.</p>
       <div class="campo">
         <label for="razonSocial">Nombre de la entidad <span class="requerido" aria-hidden="true">*</span></label>
@@ -17,7 +17,7 @@
       <div class="campo">
         <label for="email">Email de contacto <span class="requerido" aria-hidden="true">*</span></label>
         <input id="email" name="email" type="email" required maxlength="150" placeholder="contacto@entidad.org">
-        <p class="ayuda">Le llegan los avisos de las donaciones asignadas. Es también el email de quien la representa.</p>
+        <p class="ayuda">Le llegan las notificaciones de las donaciones asignadas. Es también el email de quien la representa.</p>
       </div>
       <fieldset class="campo">
         <legend>Quién la representa</legend>

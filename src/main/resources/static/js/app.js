@@ -193,6 +193,7 @@
     });
     bloque.querySelectorAll('.cantidad').forEach(engancharCantidad);
     bloque.querySelectorAll('input[type="date"][data-desde-hoy]').forEach(limitarFecha);
+    enlazarUnidades(bloque);
     var quitar = bloque.querySelector('[data-quitar-bien]');
     if (quitar) {
       quitar.addEventListener('click', function () {
@@ -203,6 +204,34 @@
       });
     }
   }
+
+  // ---- unidad según el tipo: alimentos en kilos, bebidas en litros, ropa en unidades ----
+  // Cada chip de tipo trae en data-unidades las que admite (ver Categorias); el resto
+  // de las opciones se apaga. Sin tipo elegido se ofrecen todas.
+  function enlazarUnidades(raiz) {
+    var select = raiz.querySelector('select[data-unidad]');
+    if (!select) return;
+    var chips = Array.prototype.slice.call(raiz.querySelectorAll('input[type="radio"][data-unidades]'));
+    function actualizar() {
+      var elegido = chips.filter(function (r) { return r.checked; })[0];
+      var permitidas = elegido ? elegido.dataset.unidades.split(',') : null;
+      Array.prototype.forEach.call(select.options, function (op) {
+        var vale = !permitidas || permitidas.indexOf(op.value) !== -1;
+        op.disabled = !vale;
+        op.hidden = !vale;
+      });
+      var actual = select.options[select.selectedIndex];
+      if (!actual || actual.disabled) {
+        var primera = Array.prototype.filter.call(select.options, function (op) { return !op.disabled; })[0];
+        if (primera) select.value = primera.value;
+      }
+    }
+    chips.forEach(function (r) { r.addEventListener('change', actualizar); });
+    actualizar();
+  }
+  document.querySelectorAll('form').forEach(function (form) {
+    if (!form.querySelector('[data-bien]')) enlazarUnidades(form);
+  });
 
   function reindexarBienes() {
     var bloques = document.querySelectorAll('#lista-bienes [data-bien]');
@@ -368,4 +397,56 @@
       })
       .catch(function () { /* sin red o sesión vencida: no rompemos nada, se corrige en la próxima */ });
   }
+
+  // ---- formularios con data-recordar: si falta o está mal un dato, no se pierde lo cargado ----
+  // Al enviar se guarda lo escrito (nunca contraseñas, archivos ni campos ocultos). Si la
+  // página siguiente trae un toast de error y el mismo formulario, se vuelve a completar y
+  // se lleva el foco al dato que falta; así solo hay que cargar ese. Sin error, se borra.
+  var PREFIJO_FORM = 'donatrack.formulario.';
+  function claveDelFormulario(form) { return PREFIJO_FORM + (form.getAttribute('action') || window.location.pathname); }
+  function camposRecordables(form) {
+    return Array.prototype.filter.call(form.elements, function (c) {
+      return c.name && c.name !== '_csrf' && ['password', 'file', 'hidden', 'submit', 'button', 'reset'].indexOf(c.type) === -1;
+    });
+  }
+  var formulariosQueRecuerdan = document.querySelectorAll('form[data-recordar]');
+  formulariosQueRecuerdan.forEach(function (form) {
+    form.addEventListener('submit', function () {
+      var valores = camposRecordables(form).map(function (c) {
+        var marcable = c.type === 'radio' || c.type === 'checkbox';
+        return { n: c.name, v: c.value, m: marcable ? c.checked : null };
+      });
+      try { sessionStorage.setItem(claveDelFormulario(form), JSON.stringify(valores)); } catch (e) { /* sin storage */ }
+    });
+  });
+  try {
+    if (!document.querySelector('.toast-error')) {
+      Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf(PREFIJO_FORM) === 0) sessionStorage.removeItem(k); });
+    } else {
+      formulariosQueRecuerdan.forEach(function (form) {
+        var guardado = sessionStorage.getItem(claveDelFormulario(form));
+        if (!guardado) return;
+        sessionStorage.removeItem(claveDelFormulario(form));
+        var valores = JSON.parse(guardado);
+        var campos = camposRecordables(form);
+        campos.forEach(function (c) {
+          var marcable = c.type === 'radio' || c.type === 'checkbox';
+          var propios = valores.filter(function (v) { return v.n === c.name; });
+          if (marcable) {
+            c.checked = propios.some(function (v) { return v.v === c.value && v.m; });
+          } else if (propios.length) {
+            c.value = propios[0].v;
+          }
+        });
+        // que se acomoden los campos que dependen de otros (Otro, recurrente, unidades)
+        campos.forEach(function (c) {
+          if ((c.type === 'radio' || c.type === 'checkbox') && c.checked) c.dispatchEvent(new Event('change', { bubbles: false }));
+        });
+        var falta = Array.prototype.filter.call(form.elements, function (c) {
+          return !c.disabled && c.willValidate && !c.checkValidity();
+        })[0];
+        if (falta) { falta.focus(); if (form.reportValidity) form.reportValidity(); }
+      });
+    }
+  } catch (e) { /* sin storage o datos viejos: el formulario queda vacío como antes */ }
 })();

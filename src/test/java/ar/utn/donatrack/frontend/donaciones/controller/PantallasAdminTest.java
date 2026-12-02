@@ -65,6 +65,7 @@ class PantallasAdminTest {
         api.enDeposito = List.of();
         api.paraDespachar = List.of();
         api.entidades = List.of();
+        api.entidad = Map.of("id", UUID.randomUUID().toString(), "razonSocial", "Comedor Los Pibes");
     }
 
     private MockHttpServletRequestBuilder comoAdmin(String ruta) {
@@ -169,6 +170,8 @@ class PantallasAdminTest {
                     "rankings", List.of(Map.of("algoritmo", "COMPATIBILIDAD_SEMANTICA", "entidades", List.of(hogar)),
                             Map.of("algoritmo", "PRIORIDAD_SUBATENDIDOS", "entidades", List.of(hogar))),
                     "coincidencias", List.of(hogar));
+            // las necesidades al día se piden a la entidad (GET /entidades/{id}), no se toman del ranking
+            api.entidad = hogar;
 
             mvc.perform(comoAdmin("/admin/donaciones/" + api.donacion.get("id") + "/candidatos"))
                     .andExpect(status().isOk())

@@ -153,13 +153,15 @@ public class DonacionesApi {
 
     /**
      * "Mis donaciones" de una persona donante, una página por vez y filtradas en
-     * el servicio por estado y por una o más subcategorías (requisito 5).
+     * el servicio por estado y por una o más categorías (ALIMENTOS, ROPA…; requisito 5).
+     * La categoría agrupa todas las subcategorías que se cargaron: "Arroz" y
+     * "Alimentos" caen juntas en ALIMENTOS.
      */
-    public Pagina paginaDeDonacionesDe(UUID donanteId, String estado, List<String> subcategorias, int numero) {
+    public Pagina paginaDeDonacionesDe(UUID donanteId, String estado, List<String> categorias, int numero) {
         Map<String, Object> filtros = new java.util.LinkedHashMap<>();
         filtros.put("idDonante", donanteId);
         filtros.put("estado", estado);
-        filtros.put("subcategoria", subcategorias == null ? List.of() : subcategorias);
+        filtros.put("categoria", categorias == null ? List.of() : categorias);
         return pagina("/donaciones", filtros, numero);
     }
 
@@ -235,7 +237,7 @@ public class DonacionesApi {
         return Pagina.desde(api.objeto(url.toString(), valores.toArray()));
     }
 
-    /** Filtros posibles: estado, subcategoria, desde, hasta y vencidas (ver GET /donaciones). */
+    /** Filtros posibles: estado, categoria, subcategoria, desde, hasta y vencidas (ver GET /donaciones). */
     public Pagina paginaDeDonaciones(Map<String, Object> filtros, int numero) {
         return pagina("/donaciones", filtros, numero);
     }

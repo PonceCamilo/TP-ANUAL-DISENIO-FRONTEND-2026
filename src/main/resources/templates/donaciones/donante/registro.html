@@ -6,7 +6,7 @@
     <div class="encabezado-pagina"><div><h1>Un último paso</h1>
       <p>Es tu primera vez acá. Necesitamos unos datos para poder avisarte y asignar tus donaciones.</p></div></div>
 
-    <form class="formulario tarjeta" method="post" th:action="@{/donante/registro}" data-carga>
+    <form class="formulario tarjeta" method="post" th:action="@{/donante/registro}" data-carga data-recordar>
       <p class="ayuda">Tu email (<strong th:text="${usuario.email}"></strong>) ya está confirmado. Los campos con <span class="requerido">*</span> son obligatorios.</p>
       <div class="grupo-2">
         <div class="campo"><label for="nombre">Nombre <span class="requerido" aria-hidden="true">*</span></label>

@@ -4,6 +4,7 @@ import ar.utn.donatrack.frontend.comun.exceptions.ApiException;
 import ar.utn.donatrack.frontend.autenticacion.services.AuthClient;
 import ar.utn.donatrack.frontend.comun.seguridad.SesionUsuario;
 import ar.utn.donatrack.frontend.comun.util.Mapas;
+import ar.utn.donatrack.frontend.donaciones.services.Categorias;
 import ar.utn.donatrack.frontend.donaciones.services.DonacionesApi;
 
 import java.util.ArrayList;
@@ -31,6 +32,7 @@ public class EntidadDonacionesController {
 
     private final DonacionesApi api;
     private final AuthClient autenticacion;
+    private final Categorias categorias = new Categorias();
     private static final String PERFIL_PENDIENTE = "perfilPendienteDeVincular";
 
     public EntidadDonacionesController(DonacionesApi api, AuthClient autenticacion) {
@@ -107,6 +109,13 @@ public class EntidadDonacionesController {
             flash.addFlashAttribute("toast", "Indicá qué tipo de cosa necesitás al elegir Otro.");
             return "redirect:" + volverAlFormulario;
         }
+        String unidadElegida = unidad == null || unidad.isBlank() ? Categorias.UNIDADES : unidad.strip();
+        String unidadIncoherente = categorias.errorDeUnidad(esOtroTipo ? subcategoriaOtra : subcategoria, unidadElegida);
+        if (unidadIncoherente != null) {
+            flash.addFlashAttribute("toastTipo", "error");
+            flash.addFlashAttribute("toast", unidadIncoherente);
+            return "redirect:" + volverAlFormulario;
+        }
         Map<String, Object> cuerpo = new LinkedHashMap<>();
         cuerpo.put("tipo", "RECURRENTE".equals(tipo) ? "RECURRENTE" : "EXTRAORDINARIA");
         cuerpo.put("nombre", nombre.trim());
@@ -114,7 +123,7 @@ public class EntidadDonacionesController {
         cuerpo.put("subcategoria", esOtroTipo ? subcategoriaOtra.trim() : subcategoria.trim());
         cuerpo.put("cantidadObjetivo", cantidadObjetivo);
         // Entrega 6: en qué se mide (las mismas unidades que elige quien dona).
-        cuerpo.put("unidad", unidad == null || unidad.isBlank() ? "unidades" : unidad.strip());
+        cuerpo.put("unidad", unidadElegida);
         if ("RECURRENTE".equals(tipo)) {
             cuerpo.put("periodo", periodo == null || periodo.isBlank() ? "MENSUAL" : periodo);
         }

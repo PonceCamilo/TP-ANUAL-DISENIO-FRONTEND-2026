@@ -6,7 +6,7 @@
     <div class="encabezado-pagina"><div><h1>Registrá tu entidad</h1>
       <p>Con estos datos las donaciones pueden asignarse a tu entidad y avisarte cuando lleguen.</p></div></div>
 
-    <form class="formulario tarjeta" method="post" th:action="@{/entidad/registro}" data-carga>
+    <form class="formulario tarjeta" method="post" th:action="@{/entidad/registro}" data-carga data-recordar>
       <div class="campo">
         <label for="razonSocial">Nombre de la entidad <span class="requerido" aria-hidden="true">*</span></label>
         <input id="razonSocial" name="razonSocial" required maxlength="120" placeholder="Ej.: Comedor Los Pibes">
@@ -19,7 +19,7 @@
           <div class="campo"><label for="representanteApellido">Apellido <span class="requerido" aria-hidden="true">*</span></label>
             <input id="representanteApellido" name="representanteApellido" required autocomplete="family-name"></div>
         </div>
-        <p class="ayuda">Usamos tu email (<strong th:text="${usuario.email}"></strong>) para los avisos.</p>
+        <p class="ayuda">Usamos tu email (<strong th:text="${usuario.email}"></strong>) para las notificaciones.</p>
       </fieldset>
       <fieldset class="campo">
         <legend>Dirección</legend>

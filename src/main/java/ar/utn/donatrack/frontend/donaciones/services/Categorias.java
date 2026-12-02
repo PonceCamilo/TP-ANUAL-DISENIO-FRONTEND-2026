@@ -1,0 +1,160 @@
+package ar.utn.donatrack.frontend.donaciones.services;
+
+import org.springframework.stereotype.Component;
+
+import java.text.Normalizer;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/**
+ * Las categorías de servicio-donaciones (GET /publico/categorias): agrupan las
+ * subcategorías y dicen en qué se mide cada una. Los alimentos en kilos, las bebidas
+ * y otros líquidos en litros, la ropa en unidades.
+ *
+ * Es una copia del catálogo del back para armar los formularios (qué unidades ofrecer
+ * según el tipo elegido) y el filtro por categoría sin pedirlo en cada pantalla. El
+ * back es el que decide: si esta copia quedara vieja, el servicio rechaza la donación
+ * con su propio mensaje y el formulario lo muestra.
+ *
+ * Se usa desde las plantillas como @categorias.
+ */
+@Component("categorias")
+public class Categorias {
+
+    public static final String KG = "kg";
+    public static final String LITROS = "litros";
+    public static final String UNIDADES = "unidades";
+    public static final String CAJAS = "cajas";
+
+    /** Las unidades que se ofrecen, con su nombre para mostrar. */
+    public static final Map<String, String> UNIDADES_DEL_SISTEMA = orden(
+            UNIDADES, "Unidades", KG, "Kilos", LITROS, "Litros", CAJAS, "Cajas");
+
+    public record Categoria(String codigo, String nombre, List<String> unidades, Set<String> subcategorias) {
+
+        public boolean admite(String unidad) {
+            return unidad != null && unidades.contains(unidad.strip());
+        }
+
+        /** "kilos", "litros", "unidades o cajas": para los mensajes. */
+        public String unidadesEnTexto() {
+            List<String> nombres = unidades.stream().map(u -> UNIDADES_DEL_SISTEMA.get(u).toLowerCase(Locale.ROOT)).toList();
+            return nombres.size() == 1 ? nombres.get(0)
+                    : String.join(", ", nombres.subList(0, nombres.size() - 1)) + " o " + nombres.get(nombres.size() - 1);
+        }
+    }
+
+    private static final List<Categoria> TODAS = List.of(
+            categoria("ALIMENTOS", "Alimentos", List.of(KG),
+                    "alimentos", "alimento", "alimentos no perecederos", "comida", "mercaderia", "arroz", "fideos",
+                    "fideos secos", "harina", "azucar", "yerba", "legumbres", "lentejas", "porotos", "polenta",
+                    "conservas", "enlatados", "galletitas", "cereales", "carne", "verduras", "frutas"),
+            categoria("BEBIDAS", "Bebidas y líquidos", List.of(LITROS),
+                    "bebidas", "bebida", "liquidos", "agua", "leche", "aceite", "jugo", "jugos", "gaseosa", "gaseosas"),
+            categoria("ROPA", "Ropa y abrigo", List.of(UNIDADES),
+                    "abrigo", "ropa", "ropa de abrigo", "vestimenta", "prendas", "remeras", "pantalones", "camperas",
+                    "buzos", "medias", "calzado", "zapatillas", "frazadas", "mantas", "ropa de cama"),
+            categoria("UTILES_ESCOLARES", "Útiles escolares", List.of(UNIDADES, CAJAS),
+                    "utiles escolares", "utiles", "cuadernos", "lapices", "mochilas", "libros"),
+            categoria("HIGIENE", "Higiene personal", List.of(UNIDADES, CAJAS),
+                    "higiene personal", "higiene", "jabon", "shampoo", "pasta dental", "panales", "toallitas", "limpieza"),
+            categoria("JUGUETES", "Juguetes", List.of(UNIDADES),
+                    "juguetes", "juegos", "pelotas", "munecos"),
+            categoria("MUEBLES", "Muebles", List.of(UNIDADES),
+                    "muebles", "mobiliario", "sillas", "mesas", "camas", "colchones", "armarios"),
+            categoria("OTROS", "Otros", List.of(UNIDADES, KG, LITROS, CAJAS)));
+
+    private static final Categoria OTROS = TODAS.get(TODAS.size() - 1);
+
+    /**
+     * Un tipo para elegir en los formularios de donación y de necesidad. El valor es la
+     * subcategoría que se manda al servicio (y con la que se cruzan donaciones y
+     * necesidades); "Otro" pide escribirla.
+     */
+    public record Tipo(String valor, String etiqueta, String icono, String unidades) {
+    }
+
+    private static final List<Tipo> TIPOS = Stream.of(
+                    new String[]{"Alimentos", "Alimentos", "food"},
+                    new String[]{"Bebidas", "Bebidas y líquidos", "bottle"},
+                    new String[]{"Abrigo", "Ropa y abrigo", "shirt"},
+                    new String[]{"Útiles escolares", "Útiles escolares", "book"},
+                    new String[]{"Higiene personal", "Higiene personal", "drop"},
+                    new String[]{"Juguetes", "Juguetes", "star"},
+                    new String[]{"Muebles", "Muebles", "sofa"},
+                    new String[]{"Otro", "Otro", "dots"})
+            .map(t -> new Tipo(t[0], t[1], t[2], String.join(",", ("Otro".equals(t[0]) ? OTROS
+                    : TODAS.stream().filter(c -> c.subcategorias().contains(normalizar(t[0]))).findFirst().orElse(OTROS))
+                    .unidades())))
+            .toList();
+
+    public List<Categoria> todas() {
+        return TODAS;
+    }
+
+    /** Los tipos de los formularios, en el orden en que se muestran. */
+    public List<Tipo> tipos() {
+        return TIPOS;
+    }
+
+    /** La categoría de una subcategoría escrita como sea (sin acentos ni mayúsculas). Desconocida: Otros. */
+    public Categoria de(String subcategoria) {
+        String buscada = normalizar(subcategoria);
+        return TODAS.stream().filter(c -> c.subcategorias().contains(buscada)).findFirst().orElse(OTROS);
+    }
+
+    /** Por código (ALIMENTOS). Null si no existe. */
+    public Categoria porCodigo(String codigo) {
+        return TODAS.stream().filter(c -> c.codigo().equalsIgnoreCase(codigo == null ? "" : codigo.strip()))
+                .findFirst().orElse(null);
+    }
+
+    /** Las unidades de la subcategoría separadas por coma, para el atributo data-unidades de los formularios. */
+    public String unidadesDe(String subcategoria) {
+        return String.join(",", de(subcategoria).unidades());
+    }
+
+    /**
+     * El mensaje si la unidad no va con lo que se eligió, o null si está bien.
+     * Ej.: "Las remeras se miden en unidades." / "Ropa y abrigo se mide en unidades, no en litros."
+     */
+    public String errorDeUnidad(String subcategoria, String unidad) {
+        Categoria categoria = de(subcategoria);
+        if (categoria.admite(unidad)) {
+            return null;
+        }
+        String nombreUnidad = UNIDADES_DEL_SISTEMA.getOrDefault(unidad == null ? "" : unidad.strip(), unidad);
+        return categoria.nombre() + " se mide en " + categoria.unidadesEnTexto()
+                + (nombreUnidad == null || nombreUnidad.isBlank() ? "." : ", no en " + nombreUnidad.toLowerCase(Locale.ROOT) + ".");
+    }
+
+    public Map<String, String> unidades() {
+        return UNIDADES_DEL_SISTEMA;
+    }
+
+    static String normalizar(String texto) {
+        if (texto == null) {
+            return "";
+        }
+        String sinAcentos = Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+        return sinAcentos.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    }
+
+    private static Categoria categoria(String codigo, String nombre, List<String> unidades, String... subcategorias) {
+        return new Categoria(codigo, nombre, unidades,
+                Stream.of(subcategorias).map(Categorias::normalizar).collect(Collectors.toUnmodifiableSet()));
+    }
+
+    private static Map<String, String> orden(String... claveValor) {
+        Map<String, String> mapa = new LinkedHashMap<>();
+        for (int i = 0; i < claveValor.length; i += 2) {
+            mapa.put(claveValor[i], claveValor[i + 1]);
+        }
+        return java.util.Collections.unmodifiableMap(mapa);
+    }
+}

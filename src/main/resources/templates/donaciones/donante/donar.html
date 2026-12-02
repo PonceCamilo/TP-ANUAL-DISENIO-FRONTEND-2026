@@ -29,15 +29,7 @@
 
           <fieldset class="campo">
             <legend>Tipo de donación <span class="requerido" aria-hidden="true">*</span></legend>
-            <div class="chips-tipo">
-              <label class="chip"><input type="radio" th:name="|bienes[${stat.index}].subcategoria|" value="Abrigo" required th:checked="${bien.subcategoria == 'Abrigo'}"><span><svg th:replace="~{comun/fragmentos/componentes :: ic('shirt')}"></svg>Abrigo</span></label>
-              <label class="chip"><input type="radio" th:name="|bienes[${stat.index}].subcategoria|" value="Alimentos" th:checked="${bien.subcategoria == 'Alimentos'}"><span><svg th:replace="~{comun/fragmentos/componentes :: ic('food')}"></svg>Alimentos</span></label>
-              <label class="chip"><input type="radio" th:name="|bienes[${stat.index}].subcategoria|" value="Útiles escolares" th:checked="${bien.subcategoria == 'Útiles escolares'}"><span><svg th:replace="~{comun/fragmentos/componentes :: ic('book')}"></svg>Útiles escolares</span></label>
-              <label class="chip"><input type="radio" th:name="|bienes[${stat.index}].subcategoria|" value="Higiene personal" th:checked="${bien.subcategoria == 'Higiene personal'}"><span><svg th:replace="~{comun/fragmentos/componentes :: ic('drop')}"></svg>Higiene personal</span></label>
-              <label class="chip"><input type="radio" th:name="|bienes[${stat.index}].subcategoria|" value="Juguetes" th:checked="${bien.subcategoria == 'Juguetes'}"><span><svg th:replace="~{comun/fragmentos/componentes :: ic('star')}"></svg>Juguetes</span></label>
-              <label class="chip"><input type="radio" th:name="|bienes[${stat.index}].subcategoria|" value="Muebles" th:checked="${bien.subcategoria == 'Muebles'}"><span><svg th:replace="~{comun/fragmentos/componentes :: ic('sofa')}"></svg>Muebles</span></label>
-              <label class="chip"><input type="radio" th:name="|bienes[${stat.index}].subcategoria|" value="Otro" th:checked="${bien.subcategoria == 'Otro'}"><span><svg th:replace="~{comun/fragmentos/componentes :: ic('dots')}"></svg>Otro</span></label>
-            </div>
+            <div th:replace="~{donaciones/fragmentos-formulario :: chips(|bienes[${stat.index}].subcategoria|, ${bien.subcategoria})}"></div>
           </fieldset>
 
           <div data-muestra-si="subcategoria=Otro" th:hidden="${bien.subcategoria != 'Otro'}">
@@ -59,15 +51,7 @@
                 <button type="button" data-paso="1" aria-label="Sumar uno"><svg th:replace="~{comun/fragmentos/componentes :: ic('plus')}"></svg></button>
               </div>
             </div>
-            <div class="campo">
-              <label th:for="|unidad-${stat.index}|">Unidad</label>
-              <select th:id="|unidad-${stat.index}|" th:name="|bienes[${stat.index}].unidad|">
-                <option value="unidades" th:selected="${bien.unidad == null or bien.unidad == 'unidades'}">Unidades</option>
-                <option value="kg" th:selected="${bien.unidad == 'kg'}">Kilos</option>
-                <option value="litros" th:selected="${bien.unidad == 'litros'}">Litros</option>
-                <option value="cajas" th:selected="${bien.unidad == 'cajas'}">Cajas</option>
-              </select>
-            </div>
+            <div th:replace="~{donaciones/fragmentos-formulario :: unidad(|unidad-${stat.index}|, |bienes[${stat.index}].unidad|, ${bien.unidad})}"></div>
           </div>
 
           <fieldset class="campo">

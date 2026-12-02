@@ -4,6 +4,7 @@ import ar.utn.donatrack.frontend.comun.exceptions.ApiException;
 import ar.utn.donatrack.frontend.comun.util.Etiquetas;
 import ar.utn.donatrack.frontend.comun.util.Mapas;
 import ar.utn.donatrack.frontend.donaciones.services.Candidatos;
+import ar.utn.donatrack.frontend.donaciones.services.Categorias;
 import ar.utn.donatrack.frontend.donaciones.services.DonacionesApi;
 import ar.utn.donatrack.frontend.donaciones.services.Pagina;
 import ar.utn.donatrack.frontend.donaciones.services.Necesidades;
@@ -43,6 +44,7 @@ public class AdminDonacionesController {
     static final String LISTADO = "/admin/donaciones";
 
     private final DonacionesApi api;
+    private final Categorias categorias = new Categorias();
 
     public AdminDonacionesController(DonacionesApi api) {
         this.api = api;
@@ -50,7 +52,7 @@ public class AdminDonacionesController {
 
     @GetMapping
     public String listado(@RequestParam(required = false) String estado,
-                          @RequestParam(required = false) String subcategoria,
+                          @RequestParam(required = false) String categoria,
                           @RequestParam(required = false) String desde,
                           @RequestParam(required = false) String hasta,
                           @RequestParam(defaultValue = "false") boolean vencidas,
@@ -69,7 +71,9 @@ public class AdminDonacionesController {
 
         Map<String, Object> filtros = new LinkedHashMap<>();
         filtros.put("estado", estado);
-        filtros.put("subcategoria", subcategoria);
+        // Categorías fijas (Alimentos, Ropa y abrigo…): juntan todas las subcategorías cargadas.
+        Categorias.Categoria elegida = categorias.porCodigo(categoria);
+        filtros.put("categoria", elegida == null ? null : elegida.codigo());
         filtros.put("desde", fechaDesde);
         filtros.put("hasta", fechaHasta);
         filtros.put("vencidas", vencidas ? Boolean.TRUE : null);
@@ -77,7 +81,6 @@ public class AdminDonacionesController {
 
         model.addAttribute("pagina", pagina);
         model.addAttribute("filtros", filtros);
-        model.addAttribute("catalogo", catalogoCon(subcategoria));
         model.addAttribute("estados", List.of("EN_DEPOSITO", "ASIGNACION_REALIZADA", "LISTA_PARA_ENTREGAR",
                 "EN_TRASLADO", "ENTREGADA", "ENTREGA_FALLIDA", "VENCIDA"));
         model.addAttribute("aviso", aviso);
@@ -310,6 +313,13 @@ public class AdminDonacionesController {
                             @RequestParam(required = false) String foto,
                             RedirectAttributes flash) {
         String volver = LISTADO + "/nueva";
+        // Las mismas reglas que el formulario de quien dona (tipo, unidad acorde, vencimiento),
+        // antes de ir al servicio; el formulario recupera lo cargado y marca lo que falta.
+        String invalido = FormularioDonacion.validarUnico(descripcion, subcategoria, subcategoriaOtra, detalle,
+                cantidad, unidad, esNuevo, fechaVencimiento, foto);
+        if (invalido != null) {
+            return error(flash, invalido, volver);
+        }
         try {
             UUID idDonante = api.buscarDonante(emailDonante.strip());
             if (idDonante == null) {
@@ -322,20 +332,6 @@ public class AdminDonacionesController {
             return error(flash, e.getMessage(), volver);
         }
         return exito(flash, "Registramos la donación a nombre de " + emailDonante.strip() + ".", LISTADO);
-    }
-
-    /** Las subcategorías conocidas, más la que se filtró si no está entre ellas. */
-    private List<String> catalogoCon(String elegida) {
-        List<String> catalogo = new ArrayList<>();
-        try {
-            catalogo.addAll(api.subcategorias());
-        } catch (ApiException e) {
-            // Sin catálogo, el filtro queda con la subcategoría elegida (si hay).
-        }
-        if (!Administracion.vacio(elegida) && catalogo.stream().noneMatch(s -> s.equalsIgnoreCase(elegida.strip()))) {
-            catalogo.add(elegida.strip());
-        }
-        return catalogo;
     }
 
     private static Map<String, Map<String, Object>> porId(List<Map<String, Object>> elementos) {

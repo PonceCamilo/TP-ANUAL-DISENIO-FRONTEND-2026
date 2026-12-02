@@ -136,16 +136,16 @@ class DonacionesApiFalsa extends DonacionesApi {
 
     // ── Entrega 6: "Mis donaciones" filtrada y datos públicos ──────────────────
 
-    List<String> subcategoriasPedidas;
+    List<String> categoriasPedidas;
     String estadoPedido;
     List<String> catalogo = List.of("Abrigo", "Juguetes");
     Pagina paginaDeEntidadesPublicas = new Pagina(List.of(), 1, 0, 0);
     Map<String, Object> entregadas = Map.of("contenido", List.of(), "totalElementos", 0);
 
     @Override
-    public Pagina paginaDeDonacionesDe(UUID donanteId, String estado, List<String> subcategorias, int numero) {
+    public Pagina paginaDeDonacionesDe(UUID donanteId, String estado, List<String> categorias, int numero) {
         estadoPedido = estado;
-        subcategoriasPedidas = subcategorias;
+        categoriasPedidas = categorias;
         paginaPedida = numero;
         return pagina;
     }

@@ -8,7 +8,7 @@
     <div class="encabezado-pagina"><div><h1>Registrar una donación</h1>
       <p>A nombre de una persona donante ya registrada, por ejemplo si la entregó en el depósito.</p></div></div>
 
-    <form class="formulario" method="post" th:action="@{/admin/donaciones/nueva}" data-carga>
+    <form class="formulario" method="post" th:action="@{/admin/donaciones/nueva}" data-carga data-recordar>
       <div class="campo">
         <label for="emailDonante">Email de la persona donante <span class="requerido" aria-hidden="true">*</span></label>
         <input id="emailDonante" name="emailDonante" type="email" required maxlength="150" autocomplete="off" aria-describedby="email-ayuda">
@@ -17,20 +17,13 @@
 
       <fieldset class="campo">
         <legend>Tipo de donación <span class="requerido" aria-hidden="true">*</span></legend>
-        <div class="chips-tipo">
-          <label class="chip"><input type="radio" name="subcategoria" value="Abrigo" required><span><svg th:replace="~{comun/fragmentos/componentes :: ic('shirt')}"></svg>Abrigo</span></label>
-          <label class="chip"><input type="radio" name="subcategoria" value="Alimentos"><span><svg th:replace="~{comun/fragmentos/componentes :: ic('food')}"></svg>Alimentos</span></label>
-          <label class="chip"><input type="radio" name="subcategoria" value="Útiles escolares"><span><svg th:replace="~{comun/fragmentos/componentes :: ic('book')}"></svg>Útiles escolares</span></label>
-          <label class="chip"><input type="radio" name="subcategoria" value="Higiene personal"><span><svg th:replace="~{comun/fragmentos/componentes :: ic('drop')}"></svg>Higiene personal</span></label>
-          <label class="chip"><input type="radio" name="subcategoria" value="Juguetes"><span><svg th:replace="~{comun/fragmentos/componentes :: ic('star')}"></svg>Juguetes</span></label>
-          <label class="chip"><input type="radio" name="subcategoria" value="Muebles"><span><svg th:replace="~{comun/fragmentos/componentes :: ic('sofa')}"></svg>Muebles</span></label>
-          <label class="chip"><input type="radio" name="subcategoria" value="Otro"><span><svg th:replace="~{comun/fragmentos/componentes :: ic('dots')}"></svg>Otro</span></label>
-        </div>
+        <div th:replace="~{donaciones/fragmentos-formulario :: chips('subcategoria', null)}"></div>
       </fieldset>
 
       <div data-muestra-si="subcategoria=Otro" hidden><div class="campo">
-        <label for="subcategoriaOtra">¿Qué tipo es?</label>
-        <input id="subcategoriaOtra" name="subcategoriaOtra" maxlength="60" placeholder="Ej.: Equipo de pesca">
+        <label for="subcategoriaOtra">¿Qué tipo es? <span class="requerido" aria-hidden="true">*</span></label>
+        <input id="subcategoriaOtra" name="subcategoriaOtra" maxlength="60" placeholder="Ej.: Equipo de pesca"
+               required disabled pattern=".*\S.*">
       </div></div>
 
       <div class="campo">
@@ -47,13 +40,7 @@
             <button type="button" data-paso="1" aria-label="Sumar uno"><svg th:replace="~{comun/fragmentos/componentes :: ic('plus')}"></svg></button>
           </div>
         </div>
-        <div class="campo">
-          <label for="unidad">Unidad</label>
-          <select id="unidad" name="unidad">
-            <option value="unidades">Unidades</option><option value="kg">Kilos</option>
-            <option value="litros">Litros</option><option value="cajas">Cajas</option>
-          </select>
-        </div>
+        <div th:replace="~{donaciones/fragmentos-formulario :: unidad('unidad', 'unidad', null)}"></div>
       </div>
 
       <fieldset class="campo">

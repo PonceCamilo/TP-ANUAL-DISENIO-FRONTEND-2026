@@ -73,26 +73,27 @@ class PantallasDonanteYEntidadTest {
     }
 
     @Test
-    @DisplayName("Mis donaciones pide al servicio el estado, varias subcategorías y la página, y muestra el catálogo")
+    @DisplayName("Mis donaciones pide al servicio el estado, varias categorías y la página; las que no existen se ignoran")
     void misDonacionesFiltradas() throws Exception {
         api.pagina = new Pagina(List.of(api.donacion), 2, 3, 41);
 
         mvc.perform(get("/donante/donaciones").sessionAttr(SesionUsuario.ATRIBUTO, donante)
-                        .param("estado", "ENTREGADA").param("subcategoria", "Abrigo").param("subcategoria", "Juguetes")
-                        .param("page", "2"))
+                        .param("estado", "ENTREGADA").param("categoria", "ROPA").param("categoria", "juguetes")
+                        .param("categoria", "PESCA").param("page", "2"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("value=\"Juguetes\"")))
+                .andExpect(content().string(containsString("value=\"JUGUETES\" checked")))
+                .andExpect(content().string(containsString("Ropa y abrigo")))
                 .andExpect(content().string(containsString("41 donaciones")))
                 .andExpect(content().string(containsString("Página 2 de 3")))
                 .andExpect(content().string(containsString("Quitar filtros")));
 
         assertThat(api.estadoPedido).isEqualTo("ENTREGADA");
-        assertThat(api.subcategoriasPedidas).containsExactly("Abrigo", "Juguetes");
+        assertThat(api.categoriasPedidas).containsExactly("ROPA", "JUGUETES");
         assertThat(api.paginaPedida).isEqualTo(2);
     }
 
     @Test
-    @DisplayName("Si el catálogo de subcategorías no responde, la lista se muestra igual")
+    @DisplayName("El filtro usa las categorías fijas: aunque el catálogo de subcategorías no responda, se muestra")
     void sinCatalogo() throws Exception {
         api.falla = new ApiException("Servicio caído", 503);
 
@@ -184,7 +185,7 @@ class PantallasDonanteYEntidadTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Camperas y alimentos")))
                 .andExpect(content().string(containsString("bloqueado")))
-                .andExpect(content().string(containsString("value=\"Abrigo\" required checked=\"checked\"")))
+                .andExpect(content().string(containsString("value=\"Abrigo\" required data-unidades=\"unidades\" checked=\"checked\"")))
                 .andExpect(content().string(containsString("name=\"_csrf\"")));
     }
 
@@ -222,6 +223,41 @@ class PantallasDonanteYEntidadTest {
 
         mvc.perform(get("/entidad/disponibles").sessionAttr(SesionUsuario.ATRIBUTO, entidad))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("Nueva necesidad: cada tipo dice sus unidades y la periodicidad empieza oculta (es solo de las recurrentes)")
+    void formularioDeNecesidad() throws Exception {
+        entidad.setEntidadId(UUID.randomUUID());
+
+        mvc.perform(get("/entidad/campanias/{id}/necesidades/nueva", UUID.randomUUID())
+                        .sessionAttr(SesionUsuario.ATRIBUTO, entidad))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"Alimentos\" required data-unidades=\"kg\"")))
+                .andExpect(content().string(containsString("value=\"Bebidas\" required data-unidades=\"litros\"")))
+                .andExpect(content().string(containsString("data-unidad")))
+                .andExpect(content().string(containsString("<div data-muestra-si=\"tipo=RECURRENTE\" hidden>")))
+                .andExpect(content().string(containsString("data-recordar")));
+    }
+
+    @Test
+    @DisplayName("Una necesidad de alimentos en litros vuelve al formulario con el aviso, sin llegar al servicio")
+    void necesidadConUnidadIncoherente() throws Exception {
+        entidad.setEntidadId(UUID.randomUUID());
+        UUID campania = UUID.randomUUID();
+        MockHttpSession sesion = new MockHttpSession();
+        sesion.setAttribute(SesionUsuario.ATRIBUTO, entidad);
+        CsrfToken csrf = (CsrfToken) mvc.perform(get("/entidad/campanias/{id}/necesidades/nueva", campania).session(sesion))
+                .andReturn().getRequest().getAttribute(CsrfToken.class.getName());
+
+        mvc.perform(post("/entidad/campanias/{id}/necesidades", campania).session(sesion)
+                        .param(csrf.getParameterName(), csrf.getToken())
+                        .param("nombre", "Arroz").param("subcategoria", "Alimentos").param("cantidadObjetivo", "10")
+                        .param("unidad", "litros").param("tipo", "EXTRAORDINARIA"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/entidad/campanias/" + campania + "/necesidades/nueva"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash()
+                        .attribute("toast", "Alimentos se mide en kilos, no en litros."));
     }
 
     @Test

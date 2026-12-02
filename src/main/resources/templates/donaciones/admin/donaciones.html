@@ -21,11 +21,11 @@
         </div>
       </fieldset>
       <div class="campo">
-        <label for="subcategoria">Subcategoría</label>
-        <select id="subcategoria" name="subcategoria">
-          <option value="" th:selected="${filtros.subcategoria == null or filtros.subcategoria == ''}">Todas</option>
-          <option th:each="t : ${catalogo}" th:value="${t}" th:text="${t}"
-                  th:selected="${filtros.subcategoria != null and #strings.equalsIgnoreCase(filtros.subcategoria, t)}">Abrigo</option>
+        <label for="categoria">Categoría</label>
+        <select id="categoria" name="categoria">
+          <option value="" th:selected="${filtros.categoria == null}">Todas</option>
+          <option th:each="c : ${@categorias.todas()}" th:value="${c.codigo()}" th:text="${c.nombre()}"
+                  th:selected="${filtros.categoria == c.codigo()}">Alimentos</option>
         </select>
       </div>
       <div class="campo">

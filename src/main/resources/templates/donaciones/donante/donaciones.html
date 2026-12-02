@@ -18,13 +18,13 @@
             <span th:text="${@etiquetas.estado(e)}">En depósito</span></label>
         </div>
       </fieldset>
-      <fieldset class="campo filtros-ancho" th:if="${!catalogo.isEmpty()}">
-        <legend class="fila">Tipo de lo que donaste
-          <span th:replace="~{comun/fragmentos/componentes :: ayuda('filtro-tipo', 'Podés elegir varios tipos: se muestran las donaciones de cualquiera de ellos.')}"></span></legend>
+      <fieldset class="campo filtros-ancho">
+        <legend class="fila">Categoría de lo que donaste
+          <span th:replace="~{comun/fragmentos/componentes :: ayuda('filtro-tipo', 'Podés elegir varias: se muestran las donaciones de cualquiera de ellas. Alimentos junta el arroz, los fideos, la leche en polvo…')}"></span></legend>
         <div class="pildoras">
-          <label class="pildora" th:each="tipo, i : ${catalogo}">
-            <input type="checkbox" name="subcategoria" th:value="${tipo}"
-                   th:checked="${subcategoriasElegidas.contains(tipo)}"><span th:text="${tipo}">Abrigo</span>
+          <label class="pildora" th:each="c : ${@categorias.todas()}">
+            <input type="checkbox" name="categoria" th:value="${c.codigo()}"
+                   th:checked="${categoriasElegidas.contains(c.codigo())}"><span th:text="${c.nombre()}">Alimentos</span>
           </label>
         </div>
       </fieldset>
