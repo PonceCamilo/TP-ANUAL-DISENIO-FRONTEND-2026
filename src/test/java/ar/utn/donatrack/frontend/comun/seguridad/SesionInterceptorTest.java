@@ -121,4 +121,12 @@ class SesionInterceptorTest {
         assertFalse(interceptor.preHandle(pedido("/tracking/ruta/1/posicion", null), posicion, new Object()));
         assertEquals(401, posicion.getStatus());
     }
+
+    /** Entrega 7: el mapa en vivo lo abre EventSource; un 401 lo hace recargar, una redirección no. */
+    @Test
+    void elMapaEnVivoSinSesionRecibe401() throws Exception {
+        MockHttpServletResponse enVivo = new MockHttpServletResponse();
+        assertFalse(interceptor.preHandle(pedido("/tracking/ruta/1/en-vivo", null), enVivo, new Object()));
+        assertEquals(401, enVivo.getStatus());
+    }
 }

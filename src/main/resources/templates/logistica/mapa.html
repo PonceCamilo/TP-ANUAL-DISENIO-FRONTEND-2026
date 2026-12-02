@@ -9,18 +9,23 @@
         <h1>Seguimiento</h1>
         <p th:if="${camion != null}" th:text="|Camión ${camion['patente']}|">Camión</p>
       </div>
-      <span class="estado estado-info" th:if="${ruta['estado'] != null}"
-            th:text="${ruta['estado'] == 'PLANIFICADA' ? 'Planificada, sin iniciar' : (ruta['estado'] == 'INICIADA' ? 'En curso' : (ruta['estado'] == 'FINALIZADA' ? 'Finalizada' : ruta['estado']))}">En curso</span>
+      <div>
+        <span id="estado-ruta" class="estado estado-info" th:if="${ruta['estado'] != null}"
+              th:text="${ruta['estado'] == 'PLANIFICADA' ? 'Planificada, sin iniciar' : (ruta['estado'] == 'INICIADA' ? 'En curso' : (ruta['estado'] == 'FINALIZADA' ? 'Finalizada' : ruta['estado']))}">En curso</span>
+        <!-- Entrega 7: aparece cuando Logística está empujando los cambios por gRPC. -->
+        <span id="en-vivo" class="estado estado-ok" hidden>En vivo</span>
+      </div>
     </div>
 
-    <p id="ultima" class="suave" th:if="${camion != null and camion['latitud'] != null}">
+    <p id="ultima" class="suave" aria-live="polite" th:if="${camion != null and camion['latitud'] != null}">
       Última actualización: <span th:text="${#strings.replace(#strings.substring(camion['ubicacionActualizadaEn'], 0, 16), 'T', ' ')}">hora</span>
     </p>
-    <p id="ultima" class="suave" th:if="${camion == null or camion['latitud'] == null}">El camión todavía no informó su posición.</p>
+    <p id="ultima" class="suave" aria-live="polite" th:if="${camion == null or camion['latitud'] == null}">El camión todavía no informó su posición.</p>
+    <p id="avance" class="suave chico" hidden></p>
 
     <div class="grilla-2">
       <div id="mapa" style="height: 420px; border-radius: var(--r-md); border: 1px solid var(--c-linea);"
-           th:attr="data-lat=${camion != null ? camion['latitud'] : ''}, data-lng=${camion != null ? camion['longitud'] : ''}, data-patente=${camion != null ? camion['patente'] : ''}, data-seguir=${ruta['estado'] == 'INICIADA'}, data-posicion=@{/tracking/ruta/{id}/posicion(id=${ruta['id']},donacion=${donacion})}"></div>
+           th:attr="data-lat=${camion != null ? camion['latitud'] : ''}, data-lng=${camion != null ? camion['longitud'] : ''}, data-patente=${camion != null ? camion['patente'] : ''}, data-seguir=${ruta['estado'] == 'INICIADA' or ruta['estado'] == 'PLANIFICADA'}, data-posicion=@{/tracking/ruta/{id}/posicion(id=${ruta['id']},donacion=${donacion})}, data-en-vivo=@{/tracking/ruta/{id}/en-vivo(id=${ruta['id']},donacion=${donacion})}"></div>
       <section aria-labelledby="t-paradas">
         <h2 id="t-paradas" style="font-size: var(--t-lg)">Paradas</h2>
         <ol class="lista" th:if="${ruta['paradas'] != null}">
@@ -50,6 +55,8 @@
         attribution: '&copy; OpenStreetMap'
       }).addTo(mapa);
       var marca = null;
+      var ESTADOS = { PLANIFICADA: 'Planificada, sin iniciar', INICIADA: 'En curso', FINALIZADA: 'Finalizada' };
+
       function poner(la, lo, patente) {
         var punto = [la, lo];
         if (marca) {
@@ -62,42 +69,129 @@
         }
         mapa.setView(punto, 15);
       }
+
+      function avisar(texto) {
+        var aviso = document.getElementById('ultima');
+        if (aviso) {
+          aviso.textContent = texto;
+        }
+      }
+
+      // Dibuja una actualización: la misma forma llega por /posicion y por /en-vivo.
+      function mostrar(p) {
+        if (!p) {
+          return;
+        }
+        var estado = document.getElementById('estado-ruta');
+        if (estado && p.estado && ESTADOS[p.estado]) {
+          estado.textContent = ESTADOS[p.estado];
+        }
+        if (typeof p.entregasTotal === 'number' && p.entregasTotal > 0) {
+          var avance = document.getElementById('avance');
+          avance.hidden = false;
+          avance.textContent = 'Entregas: ' + p.entregasEntregadas + ' de ' + p.entregasTotal + ' recibidas'
+            + (p.entregasNoRecibidas ? ' · ' + p.entregasNoRecibidas + ' sin recibir' : '');
+        }
+        if (p.latitud == null || p.longitud == null) {
+          return;
+        }
+        poner(p.latitud, p.longitud, p.patente);
+        if (p.actualizada) {
+          avisar('Última actualización: ' + p.actualizada);
+        }
+      }
+
       if (tiene) {
         poner(lat, lng, caja.dataset.patente);
       }
-      if (caja.dataset.seguir === 'true') {
-        var seguimiento = setInterval(function () {
+      if (caja.dataset.seguir !== 'true') {
+        return;
+      }
+
+      // ── Respaldo: preguntar cada 15 segundos (lo que hacía el mapa hasta la Entrega 6) ──
+      var consultando = null;
+      function consultarCada15Segundos() {
+        if (consultando) {
+          return;
+        }
+        var espera = 0;
+        consultando = setInterval(function () {
+          if (espera > 0) {
+            espera--;
+            return;
+          }
           fetch(caja.dataset.posicion, { headers: { 'Accept': 'application/json' } }).then(function (r) {
             if (r.status === 401) {
               // La sesión venció: al recargar se vuelve a ingresar y se regresa a este mapa.
-              clearInterval(seguimiento);
+              clearInterval(consultando);
               window.location.reload();
               return null;
             }
             if (r.status === 403) {
-              clearInterval(seguimiento);
-              var aviso = document.getElementById('ultima');
-              if (aviso) {
-                aviso.textContent = 'Ya no podés seguir esta ruta.';
-              }
+              clearInterval(consultando);
+              avisar('Ya no podés seguir esta ruta.');
+              return null;
+            }
+            if (r.status === 429) {
+              // Logística pidió bajar el ritmo: se saltean las próximas dos consultas.
+              espera = 2;
               return null;
             }
             return r.ok ? r.json() : null;
-          }).then(function (p) {
-            if (!p) {
-              return;
-            }
-            if (p.latitud == null || p.longitud == null) {
-              return;
-            }
-            poner(p.latitud, p.longitud, p.patente);
-            var texto = document.getElementById('ultima');
-            if (texto && p.actualizada) {
-              texto.textContent = 'Última actualización: ' + p.actualizada;
-            }
-          });
+          }).then(mostrar).catch(function () { /* sin conexión: se reintenta en 15 s */ });
         }, 15000);
       }
+
+      // ── En vivo (Entrega 7): el servidor empuja cada cambio por Server-Sent Events ──
+      if (!window.EventSource) {
+        consultarCada15Segundos();
+        return;
+      }
+      var indicador = document.getElementById('en-vivo');
+      var fallasSeguidas = 0;
+      var flujo = new EventSource(caja.dataset.enVivo);
+
+      function dejarElVivo() {
+        flujo.close();
+        indicador.hidden = true;
+      }
+
+      flujo.addEventListener('open', function () {
+        fallasSeguidas = 0;
+        indicador.hidden = false;
+      });
+      flujo.addEventListener('posicion', function (e) {
+        mostrar(JSON.parse(e.data));
+      });
+      flujo.addEventListener('fin', function () {
+        // La ruta terminó: no hay más nada que seguir.
+        dejarElVivo();
+        var estado = document.getElementById('estado-ruta');
+        if (estado) {
+          estado.textContent = ESTADOS.FINALIZADA;
+        }
+      });
+      flujo.addEventListener('falla', function (e) {
+        var falla = JSON.parse(e.data);
+        dejarElVivo();
+        if (falla.status === 401) {
+          window.location.reload();
+        } else if (falla.status === 403) {
+          avisar(falla.error || 'Ya no podés seguir esta ruta.');
+        } else {
+          consultarCada15Segundos();
+        }
+      });
+      flujo.onerror = function () {
+        // EventSource se reconecta solo (por ejemplo, cuando Logística renueva el flujo a
+        // los 55 minutos). Si no logra conectarse tres veces seguidas, se vuelve a consultar.
+        indicador.hidden = true;
+        fallasSeguidas++;
+        if (flujo.readyState === EventSource.CLOSED || fallasSeguidas >= 3) {
+          dejarElVivo();
+          consultarCada15Segundos();
+        }
+      };
     })();
   </script>
 </main>

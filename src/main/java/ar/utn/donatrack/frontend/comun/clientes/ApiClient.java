@@ -191,8 +191,19 @@ public class ApiClient {
             case 403 -> "No tenés permiso para hacer esto.";
             case 404 -> "No encontramos lo que buscabas.";
             case 409 -> "La operación no se puede realizar en el estado actual.";
+            // Entrega 7: los servicios limitan la cantidad de pedidos (rate limiting).
+            case 429 -> esperaDe(e);
             default -> "El servicio respondió con un error (" + e.getStatusCode().value() + ").";
         };
+    }
+
+    /** Sin cuerpo con mensaje, se arma uno con el Retry-After que manda el servicio. */
+    static String esperaDe(RestClientResponseException e) {
+        String segundos = e.getResponseHeaders() == null ? null : e.getResponseHeaders().getFirst("Retry-After");
+        if (segundos != null && segundos.matches("\\d+")) {
+            return "Hiciste muchos pedidos seguidos. Probá de nuevo en " + segundos + " segundos.";
+        }
+        return "Hiciste muchos pedidos seguidos. Esperá un momento y probá de nuevo.";
     }
 
     private ClientHttpResponse agregarToken(HttpRequest request, byte[] cuerpo, ClientHttpRequestExecution ejecucion)
