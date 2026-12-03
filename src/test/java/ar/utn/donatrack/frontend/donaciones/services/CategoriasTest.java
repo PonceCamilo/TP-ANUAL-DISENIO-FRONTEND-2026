@@ -58,6 +58,28 @@ class CategoriasTest {
     }
 
     @Test
+    @DisplayName("Entrega 7: una subcategoría guardada se reconoce como su botón, sin importar mayúsculas ni acentos")
+    void valorDeTipo() {
+        assertThat(categorias.valorDeTipo("abrigo")).isEqualTo("Abrigo");
+        assertThat(categorias.valorDeTipo("utiles escolares")).isEqualTo("Útiles escolares");
+        assertThat(categorias.valorDeTipo("Arroz")).isNull();
+        assertThat(categorias.valorDeTipo("Otro")).isNull();
+        assertThat(categorias.valorDeTipo(null)).isNull();
+    }
+
+    @Test
+    @DisplayName("Entrega 7: para corregir, una subcategoría que no es un botón va primero, con los datos de su categoría")
+    void tiposPara() {
+        assertThat(categorias.tiposPara("Abrigo")).isEqualTo(categorias.tipos());
+        var tipos = categorias.tiposPara("Arroz");
+        assertThat(tipos).hasSize(categorias.tipos().size() + 1);
+        assertThat(tipos.getFirst().valor()).isEqualTo("Arroz");
+        assertThat(tipos.getFirst().tipoDeBien()).isEqualTo("PERECIBLE");
+        assertThat(tipos.getFirst().unidades()).isEqualTo("kg");
+        assertThat(categorias.tiposPara("Equipo de pesca").getFirst().unidades()).isEqualTo("unidades,kg,litros");
+    }
+
+    @Test
     @DisplayName("La unidad fija se escribe junto a la cantidad; con Otro o sin tipo, no")
     void unidadFija() {
         assertThat(categorias.unidadFijaEnTexto("Alimentos")).isEqualTo("en kilos");

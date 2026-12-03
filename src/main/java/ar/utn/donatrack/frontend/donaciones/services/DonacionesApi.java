@@ -283,9 +283,20 @@ public class DonacionesApi {
         api.enviar(HttpMethod.POST, donaciones + "/donaciones/envios", cuerpo);
     }
 
-    /** Baja lógica: la donación queda guardada pero deja de aparecer en los listados. */
-    public void eliminarDonacion(UUID donacionId) {
-        api.enviar(HttpMethod.DELETE, donaciones + "/donaciones/{id}", null, donacionId);
+    /**
+     * Baja lógica: la donación queda guardada pero deja de aparecer en los listados.
+     * Entrega 7: con motivo, que el servicio exige y guarda.
+     */
+    public void darDeBajaDonacion(UUID donacionId, String motivo) {
+        api.enviar(HttpMethod.POST, donaciones + "/donaciones/{id}/baja", Map.of("motivo", motivo), donacionId);
+    }
+
+    /**
+     * Entrega 7: corrige los datos de una donación en depósito (subcategoría y bienes).
+     * cuerpo: {"bienes": [...], "motivo": "..."}.
+     */
+    public void corregirDonacion(UUID donacionId, Map<String, Object> cuerpo) {
+        api.enviar(HttpMethod.PUT, donaciones + "/donaciones/{id}/datos", cuerpo, donacionId);
     }
 
     public void cambiarEstadoDonante(UUID donanteId, String estado, String justificacion) {

@@ -119,6 +119,37 @@ public class Categorias {
         return TIPOS;
     }
 
+    /**
+     * Entrega 7: el tipo del formulario que corresponde a una subcategoría guardada
+     * ("abrigo" → "Abrigo"), o null si no es ninguno de los botones (una cargada como
+     * "Otro", o con otro nombre, como "Arroz").
+     */
+    public String valorDeTipo(String subcategoria) {
+        String buscada = normalizar(subcategoria);
+        if (buscada.isEmpty()) {
+            return null;
+        }
+        return TIPOS.stream().map(Tipo::valor).filter(valor -> !"Otro".equals(valor))
+                .filter(valor -> normalizar(valor).equals(buscada)).findFirst().orElse(null);
+    }
+
+    /**
+     * Entrega 7: los tipos para corregir una donación. Si su subcategoría no es ninguno
+     * de los botones ("Arroz", "Equipo de pesca"), va primero como un botón más, con los
+     * datos de su categoría: así se puede corregir la cantidad sin cambiarle el tipo.
+     */
+    public List<Tipo> tiposPara(String subcategoria) {
+        if (subcategoria == null || subcategoria.isBlank() || valorDeTipo(subcategoria) != null) {
+            return TIPOS;
+        }
+        Categoria categoria = de(subcategoria);
+        List<Tipo> tipos = new java.util.ArrayList<>();
+        tipos.add(new Tipo(subcategoria.strip(), subcategoria.strip(), "box", categoria.tipoDeBien(),
+                String.join(",", categoria.unidades())));
+        tipos.addAll(TIPOS);
+        return tipos;
+    }
+
     /** La categoría de una subcategoría escrita como sea (sin acentos ni mayúsculas). Desconocida: Otros. */
     public Categoria de(String subcategoria) {
         String buscada = normalizar(subcategoria);

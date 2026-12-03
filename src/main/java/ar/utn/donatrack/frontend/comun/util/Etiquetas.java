@@ -44,6 +44,21 @@ public final class Etiquetas {
         return ESTADOS.getOrDefault(codigo, codigo.replace('_', ' ').toLowerCase());
     }
 
+    /**
+     * Entrega 7: el título de un movimiento del historial. Casi siempre es el estado al
+     * que llegó; un movimiento que no cambia de estado (una corrección de datos en el
+     * depósito) se nombra por lo que hizo: "Corrección de datos".
+     */
+    public static String movimiento(Map<String, Object> cambio) {
+        Object estado = cambio.get("estado");
+        Object previo = cambio.get("estadoPrevio");
+        Object nombre = cambio.get("nombreTransicion");
+        if (estado != null && estado.equals(previo) && nombre != null && !String.valueOf(nombre).isBlank()) {
+            return String.valueOf(nombre);
+        }
+        return estado(estado == null ? null : String.valueOf(estado));
+    }
+
     /** Variante visual del estado: ok, info, warn, error. El color nunca es lo único que lo distingue. */
     public static String variante(String codigo) {
         if (codigo == null) {

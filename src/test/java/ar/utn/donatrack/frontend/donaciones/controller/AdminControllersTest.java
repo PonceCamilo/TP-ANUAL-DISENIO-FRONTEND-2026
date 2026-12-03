@@ -187,10 +187,114 @@ class AdminControllersTest {
         }
 
         @Test
-        @DisplayName("La baja vuelve al listado")
+        @DisplayName("La baja manda el motivo y vuelve al listado")
         void baja() {
-            assertThat(controller.eliminar(id, flash)).isEqualTo("redirect:/admin/donaciones");
-            assertThat(api.acciones).containsExactly("eliminarDonacion");
+            assertThat(controller.eliminar(id, "  Llegó rota  ", flash)).isEqualTo("redirect:/admin/donaciones");
+            assertThat(api.acciones).containsExactly("darDeBajaDonacion Llegó rota");
+        }
+
+        @Test
+        @DisplayName("Entrega 7: sin motivo no se da de baja y se vuelve al detalle")
+        void bajaSinMotivo() {
+            assertThat(controller.eliminar(id, " ", flash)).isEqualTo("redirect:/admin/donaciones/" + id);
+            assertThat(api.acciones).isEmpty();
+            assertThat(toast()).isEqualTo("Indicá por qué se da de baja la donación.");
+        }
+
+        @Test
+        @DisplayName("Entrega 7: corregir arranca con los datos actuales de la donación")
+        void corregirConLosDatosActuales() {
+            String vista = controller.corregir(id, model, flash);
+
+            assertThat(vista).isEqualTo("donaciones/admin/corregir");
+            CorreccionDeDonacion correccion = (CorreccionDeDonacion) model.get("correccion");
+            assertThat(correccion.getSubcategoria()).isEqualTo("Abrigo");
+            assertThat(correccion.getUnidad()).isEqualTo("unidades");
+            assertThat(correccion.getEsNuevo()).isEqualTo("true");
+            assertThat(correccion.getBienes()).singleElement().satisfies(bien -> {
+                assertThat(bien.getDescripcion()).isEqualTo("Campera talle M");
+                assertThat(bien.getCantidad()).isEqualTo("3");
+            });
+            assertThat(model.get("tiposDelFormulario")).isEqualTo(new ar.utn.donatrack.frontend.donaciones.services.Categorias().tipos());
+        }
+
+        @Test
+        @DisplayName("Entrega 7: fuera del depósito no se corrige")
+        void corregirFueraDelDeposito() {
+            api.donacion = DonacionesApiFalsa.donacion(id, "ASIGNACION_REALIZADA");
+
+            assertThat(controller.corregir(id, model, flash)).isEqualTo("redirect:/admin/donaciones/" + id);
+            assertThat(tipoDeToast()).isEqualTo("error");
+        }
+
+        private CorreccionDeDonacion aBebidas(String cantidad, String vence, String motivo) {
+            CorreccionDeDonacion correccion = new CorreccionDeDonacion();
+            correccion.setSubcategoria("Bebidas");
+            correccion.setUnidad("litros");
+            correccion.setFechaVencimiento(vence);
+            correccion.setEsNuevo("true"); // quedó de cuando era Abrigo: no se manda
+            correccion.setMotivo(motivo);
+            CorreccionDeDonacion.Bien bien = new CorreccionDeDonacion.Bien();
+            bien.setDescripcion("Agua mineral");
+            bien.setCantidad(cantidad);
+            bien.setFoto("https://fotos.example/agua.jpg");
+            correccion.setBienes(new java.util.ArrayList<>(List.of(bien)));
+            return correccion;
+        }
+
+        @Test
+        @DisplayName("Entrega 7: de Abrigo a Bebidas manda litros, fecha y motivo, sin nuevo/usado")
+        void corregirABebidas() {
+            String vence = java.time.LocalDate.now().plusMonths(6).toString();
+
+            String vista = controller.guardarCorreccion(id, aBebidas("12.5", vence, " Eran botellas de agua "), flash);
+
+            assertThat(vista).isEqualTo("redirect:/admin/donaciones/" + id);
+            assertThat(api.acciones).containsExactly("corregirDonacion");
+            assertThat(api.cuerpoEnviado.get("motivo")).isEqualTo("Eran botellas de agua");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> bien = ((List<Map<String, Object>>) api.cuerpoEnviado.get("bienes")).getFirst();
+            assertThat(bien).containsEntry("subcategoria", "Bebidas").containsEntry("unidad", "litros")
+                    .containsEntry("cantidad", new java.math.BigDecimal("12.5"))
+                    .containsEntry("fechaVencimiento", vence).containsEntry("foto", "https://fotos.example/agua.jpg")
+                    .doesNotContainKey("esNuevo");
+        }
+
+        @Test
+        @DisplayName("Entrega 7: una bebida sin fecha no se manda y vuelve con lo escrito")
+        void corregirSinFecha() {
+            CorreccionDeDonacion correccion = aBebidas("6", null, "Eran botellas de agua");
+
+            String vista = controller.guardarCorreccion(id, correccion, flash);
+
+            assertThat(vista).isEqualTo("redirect:/admin/donaciones/" + id + "/corregir");
+            assertThat(toast()).isEqualTo("Indicá la fecha de vencimiento.");
+            assertThat(flash.getFlashAttributes().get("correccion")).isSameAs(correccion);
+            assertThat(api.acciones).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Entrega 7: sin motivo no se corrige")
+        void corregirSinMotivo() {
+            String vence = java.time.LocalDate.now().plusMonths(6).toString();
+
+            controller.guardarCorreccion(id, aBebidas("6", vence, ""), flash);
+
+            assertThat(toast()).isEqualTo("Indicá el motivo de la corrección: queda en el historial.");
+            assertThat(api.acciones).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Entrega 7: si el servicio rechaza la corrección, se muestra su motivo y se conserva lo escrito")
+        void corregirRechazada() {
+            String vence = java.time.LocalDate.now().plusMonths(6).toString();
+            api.falla = new ApiException("La donación ya salió del depósito", 422);
+
+            String vista = controller.guardarCorreccion(id, aBebidas("6", vence, "Eran botellas de agua"), flash);
+
+            assertThat(vista).isEqualTo("redirect:/admin/donaciones/" + id + "/corregir");
+            assertThat(toast()).isEqualTo("La donación ya salió del depósito");
+            assertThat(flash.getFlashAttributes()).containsKey("correccion");
         }
 
         @Test

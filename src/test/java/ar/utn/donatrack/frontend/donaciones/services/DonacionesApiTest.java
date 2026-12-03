@@ -312,16 +312,28 @@ class DonacionesApiTest {
         }
 
         @Test
-        @DisplayName("Las bajas usan DELETE sobre el recurso que corresponde")
+        @DisplayName("Las bajas de donantes y entidades usan DELETE; la de una donación, POST con el motivo")
         void bajas() {
-            donaciones.eliminarDonacion(UUID.randomUUID());
+            donaciones.darDeBajaDonacion(UUID.randomUUID(), "Llegó rota");
             donaciones.eliminarDonante(UUID.randomUUID());
             donaciones.eliminarEntidad(UUID.randomUUID());
 
             assertThat(api.envios).containsExactly(
-                    "DELETE " + BASE + "/donaciones/{id}",
+                    "POST " + BASE + "/donaciones/{id}/baja",
                     "DELETE " + BASE + "/donantes/{id}",
                     "DELETE " + BASE + "/entidades/{id}");
+            assertThat(api.cuerpos.getFirst()).isEqualTo(Map.of("motivo", "Llegó rota"));
+        }
+
+        @Test
+        @DisplayName("Entrega 7: corregir los datos usa PUT .../datos con el cuerpo armado")
+        void corregir() {
+            Map<String, Object> cuerpo = Map.of("bienes", List.of(), "motivo", "Eran botellas de agua");
+
+            donaciones.corregirDonacion(UUID.randomUUID(), cuerpo);
+
+            assertThat(api.envios).containsExactly("PUT " + BASE + "/donaciones/{id}/datos");
+            assertThat(api.cuerpos.getFirst()).isEqualTo(cuerpo);
         }
 
         @Test

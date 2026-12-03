@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{comun/fragmentos/base :: pagina('Corregir donación', ~{::main})}">
+<body>
+<main id="contenido" tabindex="-1">
+  <div class="contenedor">
+    <nav th:replace="~{donaciones/admin/fragmentos :: pestanias(${pestania})}"></nav>
+    <nav class="migas" aria-label="Ruta"><a th:href="@{/admin/donaciones/{id}(id=${donacion.id})}" data-carga><svg th:replace="~{comun/fragmentos/componentes :: ic('arrow-left')}"></svg>Volver a la donación</a></nav>
+    <div class="encabezado-pagina"><div><h1>Corregir los datos</h1>
+      <p><span th:text="${donacion.descripcion}">Camperas de invierno</span> · cargada como
+        <strong th:text="${donacion.subcategoria}">Abrigo</strong></p></div></div>
+
+    <!-- Entrega 7: el tipo, la unidad y el vencimiento o la condición son de toda la donación
+         (sus bienes se segmentaron juntos); cada bien tiene su descripción y su cantidad. -->
+    <form class="formulario" method="post" th:action="@{/admin/donaciones/{id}/corregir(id=${donacion.id})}" data-carga
+          th:with="tipo=${correccion.subcategoria}">
+      <div class="banner banner-aviso" role="note">
+        <svg th:replace="~{comun/fragmentos/componentes :: ic('alert')}"></svg>
+        <div>Lo que guardes reemplaza los datos de la donación y queda en el historial, con cómo estaba antes.
+          Si se cargaron juntas cosas distintas (camperas y agua), primero repartila y después corregí cada parte.</div>
+      </div>
+
+      <fieldset class="campo">
+        <legend>Tipo de donación <span class="requerido" aria-hidden="true">*</span></legend>
+        <div th:replace="~{donaciones/fragmentos-formulario :: chips('subcategoria', ${tipo})}"></div>
+      </fieldset>
+
+      <div data-muestra-si="subcategoria=Otro" th:hidden="${tipo != 'Otro'}"><div class="campo">
+        <label for="subcategoriaOtra">¿Qué tipo es? <span class="requerido" aria-hidden="true">*</span></label>
+        <input id="subcategoriaOtra" name="subcategoriaOtra" maxlength="60" placeholder="Ej.: Equipo de pesca"
+               required th:disabled="${tipo != 'Otro'}" pattern=".*\S.*" th:value="${correccion.subcategoriaOtra}">
+      </div></div>
+
+      <fieldset class="campo bien-corregido" th:each="b, i : ${correccion.bienes}">
+        <legend th:text="${correccion.bienes.size() > 1} ? 'Bien ' + ${i.count} : 'Bien'">Bien</legend>
+        <div class="grupo-2">
+          <div class="campo">
+            <label th:for="${'descripcion-' + i.index}">Qué es <span class="suave" style="font-weight:500">(opcional)</span></label>
+            <input th:id="${'descripcion-' + i.index}" th:name="${'bienes[' + i.index + '].descripcion'}" type="text"
+                   maxlength="300" placeholder="Ej.: Agua mineral de 2 litros" th:value="${b.descripcion}">
+          </div>
+          <div class="campo">
+            <label th:for="${'cantidad-' + i.index}">Cantidad <span th:replace="~{donaciones/fragmentos-formulario :: unidad-fija(${tipo})}"></span> <span class="requerido" aria-hidden="true">*</span></label>
+            <div class="cantidad">
+              <button type="button" data-paso="-1" aria-label="Restar uno"><svg th:replace="~{comun/fragmentos/componentes :: ic('minus')}"></svg></button>
+              <input th:id="${'cantidad-' + i.index}" th:name="${'bienes[' + i.index + '].cantidad'}" type="number" required data-cantidad
+                     th:min="${@etiquetas.paso(correccion.unidad)}" th:step="${@etiquetas.paso(correccion.unidad)}"
+                     th:attr="inputmode=${@etiquetas.teclado(correccion.unidad)}" th:value="${b.cantidad}">
+              <button type="button" data-paso="1" aria-label="Sumar uno"><svg th:replace="~{comun/fragmentos/componentes :: ic('plus')}"></svg></button>
+            </div>
+          </div>
+        </div>
+        <input type="hidden" th:if="${b.foto != null}" th:name="${'bienes[' + i.index + '].foto'}" th:value="${b.foto}">
+      </fieldset>
+
+      <div th:replace="~{donaciones/fragmentos-formulario :: unidad('unidad', 'unidad', ${correccion.unidad}, ${@categorias.unidadesDe(tipo).contains(',') ? 'Otro' : tipo})}"></div>
+      <div th:replace="~{donaciones/fragmentos-formulario :: vencimiento('fechaVencimiento', 'fechaVencimiento', ${correccion.fechaVencimiento}, ${tipo})}"></div>
+      <fieldset th:replace="~{donaciones/fragmentos-formulario :: condicion('esNuevo', ${correccion.esNuevo}, ${tipo})}"></fieldset>
+      <p th:replace="~{donaciones/fragmentos-formulario :: aviso-higiene(${tipo})}"></p>
+
+      <div class="campo">
+        <label for="motivo">Motivo de la corrección <span class="requerido" aria-hidden="true">*</span></label>
+        <textarea id="motivo" name="motivo" required maxlength="500" aria-describedby="motivo-ayuda"
+                  placeholder="Ej.: eran botellas de agua, no abrigo" th:text="${correccion.motivo}"></textarea>
+        <p id="motivo-ayuda" class="ayuda">Queda en el historial de la donación. La persona donante también lo ve.</p>
+      </div>
+
+      <div class="fila">
+        <button type="submit" class="btn btn-sol btn-grande btn-bloque" data-cargando="Guardando…"><svg th:replace="~{comun/fragmentos/componentes :: ic('check')}"></svg>Guardar corrección</button>
+        <a class="btn btn-secundario btn-grande btn-bloque" th:href="@{/admin/donaciones/{id}(id=${donacion.id})}" data-carga>Cancelar</a>
+      </div>
+    </form>
+  </div>
+</main>
+</body>
+</html>

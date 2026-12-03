@@ -151,14 +151,61 @@ public class AdminDonacionesController {
         return exito(flash, "La donación pasó a \"" + Etiquetas.estado(estado) + "\".", volver);
     }
 
+    /** Entrega 7: la baja pide motivo; el servicio lo guarda con la donación. */
     @PostMapping("/{id}/eliminar")
-    public String eliminar(@PathVariable UUID id, RedirectAttributes flash) {
-        try {
-            api.eliminarDonacion(id);
-        } catch (ApiException e) {
-            return error(flash, e.getMessage(), LISTADO + "/" + id);
+    public String eliminar(@PathVariable UUID id, @RequestParam(required = false) String motivo,
+                           RedirectAttributes flash) {
+        String volver = LISTADO + "/" + id;
+        if (Administracion.vacio(motivo)) {
+            return error(flash, "Indicá por qué se da de baja la donación.", volver);
         }
-        return exito(flash, "Dimos de baja la donación. Queda guardada con su historial.", LISTADO);
+        if (motivo.trim().length() > 500) {
+            return error(flash, "El motivo puede tener hasta 500 caracteres.", volver);
+        }
+        try {
+            api.darDeBajaDonacion(id, motivo.trim());
+        } catch (ApiException e) {
+            return error(flash, e.getMessage(), volver);
+        }
+        return exito(flash, "Dimos de baja la donación. Queda guardada con su historial y el motivo.", LISTADO);
+    }
+
+    /**
+     * Entrega 7: corregir lo que se cargó mal, con la donación en el depósito (un
+     * "Abrigo" que eran botellas de agua). Arranca con los datos actuales; si vuelve con
+     * un error, con lo que se había escrito.
+     */
+    @GetMapping("/{id}/corregir")
+    public String corregir(@PathVariable UUID id, Model model, RedirectAttributes flash) {
+        Map<String, Object> donacion = api.donacion(id);
+        if (!"EN_DEPOSITO".equals(Mapas.texto(donacion, "estado"))) {
+            return error(flash, "Solo se corrigen los datos de una donación que está en el depósito.", LISTADO + "/" + id);
+        }
+        if (!model.containsAttribute("correccion")) {
+            model.addAttribute("correccion", CorreccionDeDonacion.de(donacion, categorias));
+        }
+        model.addAttribute("donacion", donacion);
+        model.addAttribute("tiposDelFormulario", categorias.tiposPara(Mapas.texto(donacion, "subcategoria")));
+        model.addAttribute("pestania", "donaciones");
+        return "donaciones/admin/corregir";
+    }
+
+    @PostMapping("/{id}/corregir")
+    public String guardarCorreccion(@PathVariable UUID id, CorreccionDeDonacion correccion, RedirectAttributes flash) {
+        String volver = LISTADO + "/" + id + "/corregir";
+        String invalido = FormularioDonacion.validarCorreccion(correccion);
+        if (invalido != null) {
+            flash.addFlashAttribute("correccion", correccion);
+            return error(flash, invalido, volver);
+        }
+        try {
+            api.corregirDonacion(id, FormularioDonacion.cuerpo(correccion));
+        } catch (ApiException e) {
+            flash.addFlashAttribute("correccion", correccion);
+            return error(flash, e.getMessage(), volver);
+        }
+        return exito(flash, "Corregimos los datos de la donación. La corrección queda en el historial.",
+                LISTADO + "/" + id);
     }
 
     /**

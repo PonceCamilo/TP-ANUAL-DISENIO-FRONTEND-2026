@@ -16,9 +16,12 @@
   por ejemplo al volver con un error. Después lo mantiene app.js.
 -->
 
-<!-- nombre: el name de los radios; elegido: el valor marcado (o null) -->
-<div class="chips-tipo" th:fragment="chips(nombre, elegido)">
-  <label class="chip" th:each="t : ${@categorias.tipos()}"><input type="radio" th:name="${nombre}" th:value="${t.valor()}" required th:checked="${elegido == t.valor()}" th:attr="data-unidades=${t.unidades()},data-tipo-bien=${t.tipoDeBien()}"><span><svg
+<!-- nombre: el name de los radios; elegido: el valor marcado (o null).
+     Entrega 7: si la página trae tiposDelFormulario (corregir una donación con un tipo que no es
+     ninguno de los botones, como "Arroz"), se usan esos. -->
+<div class="chips-tipo" th:fragment="chips(nombre, elegido)"
+     th:with="lista=${tiposDelFormulario != null ? tiposDelFormulario : @categorias.tipos()}">
+  <label class="chip" th:each="t : ${lista}"><input type="radio" th:name="${nombre}" th:value="${t.valor()}" required th:checked="${elegido == t.valor()}" th:attr="data-unidades=${t.unidades()},data-tipo-bien=${t.tipoDeBien()}"><span><svg
          th:replace="~{comun/fragmentos/componentes :: ic(${t.icono()})}"></svg><th:block th:text="${t.etiqueta()}">Alimentos</th:block></span></label>
 </div>
 

@@ -65,6 +65,8 @@
             <div class="fila">
               <a class="btn btn-sol" th:href="@{/admin/donaciones/{id}/candidatos(id=${donacion.id})}" data-carga>
                 <svg th:replace="~{comun/fragmentos/componentes :: ic('pin')}"></svg>Elegir entidad</a>
+              <a class="btn btn-secundario" th:href="@{/admin/donaciones/{id}/corregir(id=${donacion.id})}" data-carga>
+                <svg th:replace="~{comun/fragmentos/componentes :: ic('list')}"></svg>Corregir datos</a>
             </div>
           </th:block>
           <th:block th:if="${siguientes.contains('VENCIDA')}">
@@ -76,6 +78,8 @@
             <div class="fila">
               <button type="button" class="btn" data-modal="confirmar-vencida">
                 <svg th:replace="~{comun/fragmentos/componentes :: ic('alert')}"></svg>Marcar como vencida</button>
+              <a class="btn btn-secundario" th:href="@{/admin/donaciones/{id}/corregir(id=${donacion.id})}" data-carga>
+                <svg th:replace="~{comun/fragmentos/componentes :: ic('list')}"></svg>Corregir datos</a>
             </div>
           </th:block>
 
@@ -166,9 +170,7 @@
         </details>
 
         <div class="zona-peligro">
-          <button type="button" class="btn btn-secundario" data-modal="confirmar-baja"
-                  th:data-accion="@{/admin/donaciones/{id}/eliminar(id=${donacion.id})}"
-                  data-detalle="La donación deja de aparecer en los listados. Queda guardada con su historial.">
+          <button type="button" class="btn btn-secundario" data-modal="confirmar-baja">
             <svg th:replace="~{comun/fragmentos/componentes :: ic('trash')}"></svg>Dar de baja</button>
         </div>
       </section>
@@ -177,7 +179,7 @@
         <h2 id="t-hist" style="font-size: var(--t-lg)">Historial</h2>
         <ol class="tiempo" th:if="${!historial.isEmpty()}">
           <li th:each="h : ${historial}">
-            <p class="item-titulo" th:text="${@etiquetas.estado(h.estado)}">En depósito</p>
+            <p class="item-titulo" th:text="${@etiquetas.movimiento(h)}">En depósito</p>
             <p class="suave chico" style="margin:0" th:if="${h['fechaHora'] != null}"
                th:text="${#strings.replace(#strings.substring(h.fechaHora, 0, 16), 'T', ' ')}">2026-06-24 19:07</p>
             <p class="chico" style="margin:0" th:if="${h['justificacion'] != null and !h.justificacion.isBlank()}" th:text="${h.justificacion}"></p>
@@ -223,7 +225,23 @@
       </form>
     </dialog>
 
-    <dialog th:replace="~{comun/fragmentos/componentes :: confirmar('confirmar-baja', '¿Dar de baja esta donación?')}"></dialog>
+    <!-- Entrega 7: la baja pide motivo y lo guarda. Si los datos están mal, se corrigen en lugar de darla de baja. -->
+    <dialog id="confirmar-baja" class="modal" aria-labelledby="confirmar-baja-t">
+      <h2 id="confirmar-baja-t">¿Dar de baja esta donación?</h2>
+      <p>Deja de aparecer en los listados. Queda guardada con su historial y el motivo.
+        <th:block th:if="${donacion.estado == 'EN_DEPOSITO'}">Si solo se cargó mal, mejor corregí los datos.</th:block></p>
+      <form method="post" th:action="@{/admin/donaciones/{id}/eliminar(id=${donacion.id})}" class="pila">
+        <div class="campo">
+          <label for="motivo-baja">Motivo <span class="requerido" aria-hidden="true">*</span></label>
+          <textarea id="motivo-baja" name="motivo" maxlength="500" required
+                    placeholder="Ej.: llegó roto, no se puede usar"></textarea>
+        </div>
+        <div class="fila">
+          <button type="button" class="btn btn-secundario" data-cancelar>Cancelar</button>
+          <button type="submit" class="btn btn-peligro"><svg th:replace="~{comun/fragmentos/componentes :: ic('trash')}"></svg>Dar de baja</button>
+        </div>
+      </form>
+    </dialog>
   </div>
 </main>
 </body>

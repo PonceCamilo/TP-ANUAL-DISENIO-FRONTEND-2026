@@ -230,13 +230,14 @@
   // Entrega 7: en kilos y litros la cantidad lleva hasta 2 decimales (4,5 kg); en unidades,
   // solo enteros. El navegador avisa antes de enviar si no respeta el paso.
   var CON_DECIMALES = { kg: true, litros: true };
+  // Entrega 7: todas las cantidades del formulario (corregir una donación tiene una por bien).
   function ajustarCantidad(raiz, unidad) {
-    var campo = raiz.querySelector('input[data-cantidad]');
-    if (!campo) return;
     var decimales = !!CON_DECIMALES[unidad];
-    campo.step = decimales ? '0.01' : '1';
-    campo.min = decimales ? '0.01' : '1';
-    campo.setAttribute('inputmode', decimales ? 'decimal' : 'numeric');
+    raiz.querySelectorAll('input[data-cantidad]').forEach(function (campo) {
+      campo.step = decimales ? '0.01' : '1';
+      campo.min = decimales ? '0.01' : '1';
+      campo.setAttribute('inputmode', decimales ? 'decimal' : 'numeric');
+    });
   }
 
   function enlazarUnidades(raiz) {
@@ -244,7 +245,7 @@
     if (!select) return;
     var chips = Array.prototype.slice.call(raiz.querySelectorAll('input[type="radio"][data-unidades]'));
     var eleccion = select.closest('[data-elegir-unidad]');
-    var texto = raiz.querySelector('[data-unidad-texto]');
+    var textos = raiz.querySelectorAll('[data-unidad-texto]');
     function actualizar() {
       var elegido = chips.filter(function (r) { return r.checked; })[0];
       var permitidas = elegido ? elegido.dataset.unidades.split(',') : null;
@@ -260,7 +261,9 @@
       }
       var fija = permitidas && permitidas.length === 1 ? permitidas[0] : null;
       if (eleccion) eleccion.hidden = !permitidas || !!fija;
-      if (texto) texto.textContent = fija && UNIDAD_EN_TEXTO[fija] ? '(' + UNIDAD_EN_TEXTO[fija] + ')' : '';
+      textos.forEach(function (texto) {
+        texto.textContent = fija && UNIDAD_EN_TEXTO[fija] ? '(' + UNIDAD_EN_TEXTO[fija] + ')' : '';
+      });
       ajustarCantidad(raiz, select.value);
     }
     chips.forEach(function (r) { r.addEventListener('change', actualizar); });

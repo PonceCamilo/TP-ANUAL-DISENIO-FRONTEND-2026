@@ -305,6 +305,78 @@ class PantallasAdminTest {
         }
 
         @Test
+        @DisplayName("Entrega 7: en depósito se ofrece Corregir datos; la baja pide motivo")
+        void corregirYBajaConMotivo() throws Exception {
+            detalleEn("EN_DEPOSITO", false)
+                    .andExpect(content().string(containsString("/corregir\"")))
+                    .andExpect(content().string(containsString("Corregir datos")))
+                    .andExpect(content().string(containsString("id=\"confirmar-baja\"")))
+                    .andExpect(content().string(containsString("name=\"motivo\" maxlength=\"500\" required")))
+                    .andExpect(content().string(containsString("Si solo se cargó mal, mejor corregí los datos.")));
+            detalleEn("ASIGNACION_REALIZADA", false)
+                    .andExpect(content().string(not(containsString("Corregir datos"))))
+                    .andExpect(content().string(containsString("id=\"confirmar-baja\"")));
+        }
+
+        @Test
+        @DisplayName("Entrega 7: el historial nombra la corrección por lo que hizo, no por el estado")
+        void historialConCorreccion() throws Exception {
+            Map<String, Object> donacion = new java.util.HashMap<>(DonacionesApiFalsa.donacion(UUID.randomUUID(), "EN_DEPOSITO"));
+            Map<String, Object> correccion = new java.util.HashMap<>();
+            correccion.put("estadoPrevio", "EN_DEPOSITO");
+            correccion.put("estado", "EN_DEPOSITO");
+            correccion.put("nombreTransicion", "Corrección de datos");
+            correccion.put("fechaHora", "2026-11-06T09:00:00");
+            correccion.put("justificacion", "Abrigo → Bebidas. Antes: 3 unidades de Campera. Motivo: eran botellas");
+            List<Object> historial = new java.util.ArrayList<>((List<?>) donacion.get("historialEstados"));
+            historial.add(correccion);
+            donacion.put("historialEstados", historial);
+            api.donacion = donacion;
+
+            mvc.perform(comoAdmin("/admin/donaciones/" + donacion.get("id")))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("<p class=\"item-titulo\">Corrección de datos</p>")))
+                    .andExpect(content().string(containsString("Abrigo → Bebidas. Antes: 3 unidades de Campera.")));
+        }
+
+        @Test
+        @DisplayName("Entrega 7: Corregir datos viene con lo cargado: Abrigo marcado, la cantidad y nuevo/usado")
+        void pantallaDeCorreccion() throws Exception {
+            mvc.perform(comoAdmin("/admin/donaciones/" + api.donacion.get("id") + "/corregir"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Corregir los datos")))
+                    .andExpect(content().string(containsString("value=\"Abrigo\" required data-unidades=\"unidades\" data-tipo-bien=\"CON_ESTADO\" checked=\"checked\"")))
+                    .andExpect(content().string(containsString("name=\"bienes[0].cantidad\"")))
+                    .andExpect(content().string(containsString("value=\"3\"")))
+                    .andExpect(content().string(containsString("value=\"Campera talle M\"")))
+                    .andExpect(content().string(containsString("name=\"esNuevo\" value=\"true\" required checked=\"checked\"")))
+                    .andExpect(content().string(containsString("id=\"motivo\" name=\"motivo\" required")))
+                    .andExpect(content().string(containsString("name=\"_csrf\"")));
+        }
+
+        @Test
+        @DisplayName("Entrega 7: una subcategoría que no es un botón (Arroz) aparece como uno más, marcada, con su fecha")
+        void correccionDeSubcategoriaLibre() throws Exception {
+            Map<String, Object> donacion = new java.util.HashMap<>(DonacionesApiFalsa.donacion(UUID.randomUUID(), "EN_DEPOSITO"));
+            donacion.put("subcategoria", "Arroz");
+            Map<String, Object> arroz = new java.util.HashMap<>();
+            arroz.put("descripcion", "Arroz largo fino");
+            arroz.put("cantidad", 4.5);
+            arroz.put("unidad", "kg");
+            arroz.put("esNuevo", null);
+            arroz.put("fechaVencimiento", "2027-03-01");
+            donacion.put("bienes", List.of(arroz));
+            api.donacion = donacion;
+
+            mvc.perform(comoAdmin("/admin/donaciones/" + donacion.get("id") + "/corregir"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("value=\"Arroz\" required data-unidades=\"kg\" data-tipo-bien=\"PERECIBLE\" checked=\"checked\"")))
+                    .andExpect(content().string(containsString("value=\"4.5\"")))
+                    .andExpect(content().string(containsString("value=\"2027-03-01\"")))
+                    .andExpect(content().string(containsString("step=\"0.01\"")));
+        }
+
+        @Test
         @DisplayName("Entrega 7: a la candidata le faltan 10,25 litros (con coma decimal)")
         void candidatosConDecimales() throws Exception {
             Map<String, Object> hogar = Map.of("id", UUID.randomUUID().toString(), "razonSocial", "Hogar Belén",

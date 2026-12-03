@@ -57,7 +57,7 @@
         <h2 id="t-hist" style="font-size: var(--t-lg)">Historial</h2>
         <ol class="tiempo" th:if="${!historial.isEmpty()}">
           <li th:each="h : ${historial}">
-            <p class="item-titulo" th:text="${@etiquetas.estado(h.estado)}">En depósito</p>
+            <p class="item-titulo" th:text="${@etiquetas.movimiento(h)}">En depósito</p>
             <p class="suave chico" style="margin:0" th:text="${#strings.replace(#strings.substring(h.fechaHora, 0, 16), 'T', ' ')}">2026-06-24 19:07</p>
             <p class="chico" style="margin:0" th:if="${h.justificacion != null and !h.justificacion.isBlank()}" th:text="${h.justificacion}"></p>
           </li>

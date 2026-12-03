@@ -197,7 +197,17 @@ class DonacionesApiFalsa extends DonacionesApi {
     }
 
     @Override
-    public void eliminarDonacion(UUID donacionId) { registrar("eliminarDonacion"); }
+    public void darDeBajaDonacion(UUID donacionId, String motivo) { registrar("darDeBajaDonacion " + motivo); }
+
+    /** Entrega 7: para ver qué datos corregidos llegan al servicio. */
+    @Override
+    public void corregirDonacion(UUID donacionId, Map<String, Object> cuerpo) {
+        if (falla != null) {
+            throw falla;
+        }
+        cuerpoEnviado = cuerpo;
+        registrar("corregirDonacion");
+    }
 
     @Override
     public void asignar(UUID donacionId, UUID entidadId) { registrar("asignar " + entidadId); }

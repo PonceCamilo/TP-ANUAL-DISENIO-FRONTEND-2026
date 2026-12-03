@@ -102,10 +102,69 @@ final class FormularioDonacion {
         CargaDeDonacion carga = new CargaDeDonacion();
         carga.setDescripcion(descripcion);
         carga.setBienes(new ArrayList<>(List.of(bien)));
-        String error = validar(carga);
+        return sinNumeroDeBien(validar(carga));
+    }
+
+    /** "En el bien 1, indicá la cantidad." → "Indicá la cantidad.", para cuando hay un solo bien. */
+    private static String sinNumeroDeBien(String error) {
         String prefijo = "En el bien 1, ";
         return error == null || !error.startsWith(prefijo) ? error
                 : error.substring(prefijo.length(), prefijo.length() + 1).toUpperCase() + error.substring(prefijo.length() + 1);
+    }
+
+    /**
+     * Entrega 7: la corrección de una donación en depósito, con las mismas reglas que al
+     * cargarla (tipo, unidad acorde, decimales, vencimiento o condición) para cada bien,
+     * más el motivo, que queda en el historial.
+     *
+     * @return el mensaje para mostrar, o null si se puede enviar
+     */
+    static String validarCorreccion(CorreccionDeDonacion correccion) {
+        if (correccion.getBienes().isEmpty()) {
+            return "La donación no tiene bienes para corregir.";
+        }
+        CargaDeDonacion carga = new CargaDeDonacion();
+        carga.setDescripcion("Corrección");
+        carga.setBienes(new ArrayList<>(correccion.getBienes().stream().map(b -> comoBien(correccion, b)).toList()));
+        String error = validar(carga);
+        if (error != null) {
+            return correccion.getBienes().size() == 1 ? sinNumeroDeBien(error) : error;
+        }
+        if (correccion.getMotivo() == null || correccion.getMotivo().isBlank()) {
+            return "Indicá el motivo de la corrección: queda en el historial.";
+        }
+        if (correccion.getMotivo().trim().length() > 500) {
+            return "El motivo puede tener hasta 500 caracteres.";
+        }
+        return null;
+    }
+
+    /** Entrega 7: el cuerpo de PUT /donaciones/{id}/datos, con todos los bienes corregidos. */
+    static Map<String, Object> cuerpo(CorreccionDeDonacion correccion) {
+        List<Map<String, Object>> bienes = new ArrayList<>();
+        for (CorreccionDeDonacion.Bien item : correccion.getBienes()) {
+            bienes.add(bien(correccion.getSubcategoria(), correccion.getSubcategoriaOtra(), item.getDescripcion(),
+                    Cantidades.leer(item.getCantidad()), correccion.getUnidad(), correccion.getEsNuevo(),
+                    correccion.getFechaVencimiento(), item.getFoto()));
+        }
+        Map<String, Object> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("bienes", bienes);
+        cuerpo.put("motivo", correccion.getMotivo().trim());
+        return cuerpo;
+    }
+
+    /** Un bien corregido con los datos que comparte toda la donación, para validarlo como uno cargado. */
+    private static CargaDeDonacion.Bien comoBien(CorreccionDeDonacion correccion, CorreccionDeDonacion.Bien item) {
+        CargaDeDonacion.Bien bien = new CargaDeDonacion.Bien();
+        bien.setSubcategoria(correccion.getSubcategoria());
+        bien.setSubcategoriaOtra(correccion.getSubcategoriaOtra());
+        bien.setDetalle(item.getDescripcion());
+        bien.setCantidad(item.getCantidad());
+        bien.setUnidad(correccion.getUnidad());
+        bien.setEsNuevo(correccion.getEsNuevo());
+        bien.setFechaVencimiento(correccion.getFechaVencimiento());
+        bien.setFoto(item.getFoto());
+        return bien;
     }
 
     private static String validarBien(CargaDeDonacion.Bien bien, int numero) {
