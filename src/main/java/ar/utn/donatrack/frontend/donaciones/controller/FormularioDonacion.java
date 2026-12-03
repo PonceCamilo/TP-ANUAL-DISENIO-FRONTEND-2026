@@ -14,6 +14,12 @@ import java.util.UUID;
  * Arma el cuerpo de POST /donaciones a partir del formulario de donación. Lo
  * usan el donante (para sí mismo, con uno o más bienes) y la persona
  * administradora (un bien, a nombre de un donante).
+ *
+ * Qué dato propio lleva cada bien lo decide la categoría de lo que se dona (ver
+ * Categorias), igual que en el servicio: los alimentos, las bebidas y los
+ * medicamentos la fecha de vencimiento, la higiene ninguno y el resto si es nuevo o
+ * usado. Lo que no corresponde se ignora aunque venga en el formulario (por
+ * ejemplo, una fecha puesta antes de cambiar de Alimentos a Muebles).
  */
 final class FormularioDonacion {
 
@@ -21,12 +27,9 @@ final class FormularioDonacion {
 
     private FormularioDonacion() {}
 
-    /**
-     * Un bien con fecha de vencimiento es perecedero y va sin esNuevo: el servicio
-     * rechaza un bien que trae los dos datos, porque no sabe de qué tipo es.
-     */
+    /** El cuerpo de una donación de un solo bien (la que carga la administración). */
     static Map<String, Object> cuerpo(UUID idDonante, String descripcion, String subcategoria, String subcategoriaOtra,
-                                      String detalle, int cantidad, String unidad, boolean esNuevo,
+                                      String detalle, int cantidad, String unidad, String esNuevo,
                                       String fechaVencimiento, String foto) {
         Map<String, Object> cuerpo = new LinkedHashMap<>();
         cuerpo.put("idDonante", idDonante);
@@ -42,7 +45,7 @@ final class FormularioDonacion {
         for (CargaDeDonacion.Bien item : carga.getBienes()) {
             bienes.add(bien(item.getSubcategoria(), item.getSubcategoriaOtra(), item.getDetalle(),
                     Integer.parseInt(item.getCantidad().trim()), item.getUnidad(),
-                    "true".equals(item.getEsNuevo()), item.getFechaVencimiento(), item.getFoto()));
+                    item.getEsNuevo(), item.getFechaVencimiento(), item.getFoto()));
         }
         Map<String, Object> cuerpo = new LinkedHashMap<>();
         cuerpo.put("idDonante", idDonante);
@@ -80,14 +83,14 @@ final class FormularioDonacion {
      * @return el mensaje para mostrar, o null si se puede enviar
      */
     static String validarUnico(String descripcion, String subcategoria, String subcategoriaOtra, String detalle,
-                               int cantidad, String unidad, boolean esNuevo, String fechaVencimiento, String foto) {
+                               int cantidad, String unidad, String esNuevo, String fechaVencimiento, String foto) {
         CargaDeDonacion.Bien bien = new CargaDeDonacion.Bien();
         bien.setSubcategoria(subcategoria);
         bien.setSubcategoriaOtra(subcategoriaOtra);
         bien.setDetalle(detalle);
         bien.setCantidad(String.valueOf(cantidad));
         bien.setUnidad(unidad);
-        bien.setEsNuevo(String.valueOf(esNuevo));
+        bien.setEsNuevo(esNuevo);
         bien.setFechaVencimiento(fechaVencimiento);
         bien.setFoto(foto);
         CargaDeDonacion carga = new CargaDeDonacion();
@@ -104,12 +107,18 @@ final class FormularioDonacion {
         if (bien == null || bien.getSubcategoria() == null || bien.getSubcategoria().isBlank()) {
             return donde + "elegí el tipo de donación.";
         }
-        if ("Otro".equals(bien.getSubcategoria())
-                && (bien.getSubcategoriaOtra() == null || bien.getSubcategoriaOtra().isBlank())) {
+        boolean otro = "Otro".equals(bien.getSubcategoria());
+        if (otro && (bien.getSubcategoriaOtra() == null || bien.getSubcategoriaOtra().isBlank())) {
             return donde + "indicá qué tipo es.";
         }
         if (bien.getSubcategoriaOtra() != null && bien.getSubcategoriaOtra().trim().length() > 60) {
             return donde + "el tipo puede tener hasta 60 caracteres.";
+        }
+        Categorias.Categoria categoria = CATEGORIAS.de(tipoElegido(bien.getSubcategoria(), bien.getSubcategoriaOtra()));
+        if (otro && !categoria.esOtros()) {
+            // "Leche" escrito en Otro es una bebida: tiene que llevar fecha, no nuevo/usado.
+            return donde + "«" + bien.getSubcategoriaOtra().trim() + "» es de " + categoria.nombre()
+                    + ": elegí ese tipo en lugar de Otro.";
         }
         if (bien.getCantidad() == null || !bien.getCantidad().trim().matches("[1-9]\\d*")) {
             return donde + "la cantidad tiene que ser un número mayor a cero.";
@@ -121,17 +130,14 @@ final class FormularioDonacion {
         if (unidadIncoherente != null) {
             return donde + unidadIncoherente.substring(0, 1).toLowerCase() + unidadIncoherente.substring(1);
         }
-        boolean conVencimiento = bien.getFechaVencimiento() != null && !bien.getFechaVencimiento().isBlank();
-        if (conVencimiento) {
-            try {
-                if (LocalDate.parse(bien.getFechaVencimiento()).isBefore(LocalDate.now())) {
-                    return donde + "la fecha de vencimiento no puede ser anterior a hoy.";
-                }
-            } catch (DateTimeParseException e) {
-                return donde + "la fecha de vencimiento no es válida.";
-            }
-        } else if (!"true".equals(bien.getEsNuevo()) && !"false".equals(bien.getEsNuevo())) {
-            return donde + "indicá si está nuevo o usado.";
+        String errorDelDatoPropio = switch (categoria.tipoDeBien()) {
+            case Categorias.PERECIBLE -> errorDeVencimiento(bien.getFechaVencimiento());
+            case Categorias.CON_ESTADO -> "true".equals(bien.getEsNuevo()) || "false".equals(bien.getEsNuevo())
+                    ? null : "indicá si está nuevo o usado.";
+            default -> null;
+        };
+        if (errorDelDatoPropio != null) {
+            return donde + errorDelDatoPropio;
         }
         if (bien.getDetalle() != null && bien.getDetalle().trim().length() > 300) {
             return donde + "el detalle puede tener hasta 300 caracteres.";
@@ -143,6 +149,18 @@ final class FormularioDonacion {
             }
         }
         return null;
+    }
+
+    private static String errorDeVencimiento(String fecha) {
+        if (fecha == null || fecha.isBlank()) {
+            return "indicá la fecha de vencimiento.";
+        }
+        try {
+            return LocalDate.parse(fecha).isBefore(LocalDate.now())
+                    ? "la fecha de vencimiento no puede ser anterior a hoy." : null;
+        } catch (DateTimeParseException e) {
+            return "la fecha de vencimiento no es válida.";
+        }
     }
 
     /**
@@ -159,8 +177,9 @@ final class FormularioDonacion {
                 : subcategoria == null ? "" : subcategoria.trim();
     }
 
+    /** El bien con el dato propio de su categoría y ningún otro. */
     private static Map<String, Object> bien(String subcategoria, String subcategoriaOtra, String detalle,
-                                            int cantidad, String unidad, boolean esNuevo,
+                                            int cantidad, String unidad, String esNuevo,
                                             String fechaVencimiento, String foto) {
         String tipo = tipoElegido(subcategoria, subcategoriaOtra);
         Map<String, Object> bien = new LinkedHashMap<>();
@@ -168,10 +187,10 @@ final class FormularioDonacion {
         bien.put("descripcion", detalle == null || detalle.isBlank() ? tipo : detalle.trim());
         bien.put("cantidad", cantidad);
         bien.put("unidad", unidad.trim());
-        if (fechaVencimiento != null && !fechaVencimiento.isBlank()) {
-            bien.put("fechaVencimiento", fechaVencimiento);
-        } else {
-            bien.put("esNuevo", esNuevo);
+        switch (CATEGORIAS.de(tipo).tipoDeBien()) {
+            case Categorias.PERECIBLE -> bien.put("fechaVencimiento", fechaVencimiento);
+            case Categorias.CON_ESTADO -> bien.put("esNuevo", Boolean.parseBoolean(esNuevo));
+            default -> { }
         }
         if (foto != null && !foto.isBlank()) {
             bien.put("foto", foto.trim());

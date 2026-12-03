@@ -194,6 +194,7 @@
     bloque.querySelectorAll('.cantidad').forEach(engancharCantidad);
     bloque.querySelectorAll('input[type="date"][data-desde-hoy]').forEach(limitarFecha);
     enlazarUnidades(bloque);
+    enlazarTipoDeBien(bloque);
     var quitar = bloque.querySelector('[data-quitar-bien]');
     if (quitar) {
       quitar.addEventListener('click', function () {
@@ -205,13 +206,17 @@
     }
   }
 
-  // ---- unidad según el tipo: alimentos en kilos, bebidas en litros, ropa en unidades ----
+  // ---- unidad según el tipo: alimentos en kilos, bebidas en litros, el resto en unidades ----
   // Cada chip de tipo trae en data-unidades las que admite (ver Categorias); el resto
-  // de las opciones se apaga. Sin tipo elegido se ofrecen todas.
+  // de las opciones se apaga. Si admite una sola, el selector se oculta (igual se envía)
+  // y la unidad se escribe junto a la cantidad: "Cantidad (en kilos)". Solo "Otro" deja elegir.
+  var UNIDAD_EN_TEXTO = { kg: 'en kilos', litros: 'en litros', unidades: 'en unidades' };
   function enlazarUnidades(raiz) {
     var select = raiz.querySelector('select[data-unidad]');
     if (!select) return;
     var chips = Array.prototype.slice.call(raiz.querySelectorAll('input[type="radio"][data-unidades]'));
+    var eleccion = select.closest('[data-elegir-unidad]');
+    var texto = raiz.querySelector('[data-unidad-texto]');
     function actualizar() {
       var elegido = chips.filter(function (r) { return r.checked; })[0];
       var permitidas = elegido ? elegido.dataset.unidades.split(',') : null;
@@ -225,12 +230,40 @@
         var primera = Array.prototype.filter.call(select.options, function (op) { return !op.disabled; })[0];
         if (primera) select.value = primera.value;
       }
+      var fija = permitidas && permitidas.length === 1 ? permitidas[0] : null;
+      if (eleccion) eleccion.hidden = !permitidas || !!fija;
+      if (texto) texto.textContent = fija && UNIDAD_EN_TEXTO[fija] ? '(' + UNIDAD_EN_TEXTO[fija] + ')' : '';
     }
     chips.forEach(function (r) { r.addEventListener('change', actualizar); });
     actualizar();
   }
+
+  // ---- campos según el tipo de bien: fecha, nuevo/usado o ninguno ----
+  // Cada chip trae en data-tipo-bien qué dato pide su categoría (PERECIBLE, CON_ESTADO o
+  // GENERICO). Un bloque con data-segun-tipo se muestra solo si coincide, y mientras está
+  // oculto sus campos quedan desactivados: no se envían ni se exigen. Sin tipo elegido no
+  // se muestra ninguno.
+  function enlazarTipoDeBien(raiz) {
+    var chips = Array.prototype.slice.call(raiz.querySelectorAll('input[type="radio"][data-tipo-bien]'));
+    var bloques = raiz.querySelectorAll('[data-segun-tipo]');
+    if (!chips.length || !bloques.length) return;
+    function actualizar() {
+      var elegido = chips.filter(function (r) { return r.checked; })[0];
+      var tipo = elegido ? elegido.dataset.tipoBien : null;
+      bloques.forEach(function (bloque) {
+        var visible = !!tipo && bloque.dataset.segunTipo.split(',').indexOf(tipo) !== -1;
+        bloque.hidden = !visible;
+        bloque.querySelectorAll('select,input,textarea').forEach(function (c) { c.disabled = !visible; });
+      });
+    }
+    chips.forEach(function (r) { r.addEventListener('change', actualizar); });
+    actualizar();
+  }
+
   document.querySelectorAll('form').forEach(function (form) {
-    if (!form.querySelector('[data-bien]')) enlazarUnidades(form);
+    if (form.querySelector('[data-bien]')) return;
+    enlazarUnidades(form);
+    enlazarTipoDeBien(form);
   });
 
   function reindexarBienes() {
@@ -266,9 +299,7 @@
       else campo.value = campo.type === 'number' ? '1' : '';
       campo.setCustomValidity('');
     });
-    bloque.querySelectorAll('input[type="radio"][value="true"]').forEach(function (radio) {
-      if (radio.name.endsWith('.esNuevo')) radio.checked = true;
-    });
+    // Sin tipo elegido no se muestra ni la fecha ni nuevo/usado (prepararBien lo acomoda).
   }
 
   var agregarBien = document.getElementById('agregar-bien');

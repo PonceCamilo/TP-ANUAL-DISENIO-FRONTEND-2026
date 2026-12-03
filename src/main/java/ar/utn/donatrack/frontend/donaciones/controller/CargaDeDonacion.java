@@ -34,13 +34,18 @@ public class CargaDeDonacion {
         this.bienes = bienes == null ? new ArrayList<>() : bienes;
     }
 
+    /**
+     * Un bien de la carga. Sin unidad ni condición por defecto: la unidad la pone el
+     * formulario según la categoría, y nuevo o usado lo tiene que elegir quien dona
+     * (solo si la categoría lo pide).
+     */
     public static class Bien {
         private String subcategoria;
         private String subcategoriaOtra;
         private String detalle;
         private String cantidad = "1";
-        private String unidad = "unidades";
-        private String esNuevo = "true";
+        private String unidad;
+        private String esNuevo;
         private String fechaVencimiento;
         private String foto;
 

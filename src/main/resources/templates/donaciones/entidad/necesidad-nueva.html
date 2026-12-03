@@ -28,10 +28,10 @@
       </div>
       <div class="grupo-2">
         <div class="campo">
-          <label for="cantidadObjetivo">Cantidad que necesitás <span class="requerido" aria-hidden="true">*</span></label>
+          <label for="cantidadObjetivo">Cantidad que necesitás <span th:replace="~{donaciones/fragmentos-formulario :: unidad-fija(null)}"></span> <span class="requerido" aria-hidden="true">*</span></label>
           <input id="cantidadObjetivo" name="cantidadObjetivo" type="number" min="1" required inputmode="numeric">
         </div>
-        <div th:replace="~{donaciones/fragmentos-formulario :: unidad('unidad', 'unidad', null)}"></div>
+        <div th:replace="~{donaciones/fragmentos-formulario :: unidad('unidad', 'unidad', null, null)}"></div>
       </div>
       <fieldset class="campo">
         <legend class="fila">Tipo de necesidad

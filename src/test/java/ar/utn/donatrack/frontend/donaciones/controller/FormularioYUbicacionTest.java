@@ -1,5 +1,6 @@
 package ar.utn.donatrack.frontend.donaciones.controller;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -23,43 +24,83 @@ class FormularioYUbicacionTest {
     @DisplayName("FormularioDonacion")
     class Formulario {
 
+        private static final String EN_UN_ANIO = LocalDate.now().plusYears(1).toString();
+
         @Test
-        @DisplayName("Un bien con vencimiento va sin esNuevo: el servicio rechaza los dos datos juntos")
+        @DisplayName("Un alimento va con vencimiento y sin esNuevo, aunque el formulario traiga los dos")
         void perecederoSinEsNuevo() {
-            Map<String, Object> cuerpo = FormularioDonacion.cuerpo(UUID.randomUUID(), "Leche", "Alimentos", null,
-                    null, 6, "litros", true, "2026-12-31", null);
+            Map<String, Object> cuerpo = FormularioDonacion.cuerpo(UUID.randomUUID(), "Arroz", "Alimentos", null,
+                    null, 6, "kg", "true", "2026-12-31", null);
 
             assertThat(bien(cuerpo)).containsEntry("fechaVencimiento", "2026-12-31").doesNotContainKey("esNuevo");
         }
 
         @Test
-        @DisplayName("Sin vencimiento manda esNuevo")
+        @DisplayName("La ropa va con esNuevo y sin fecha, aunque se haya puesto una antes de cambiar de tipo")
         void conEstado() {
             Map<String, Object> cuerpo = FormularioDonacion.cuerpo(UUID.randomUUID(), "Camperas", "Abrigo", null,
-                    null, 3, "unidades", false, "", null);
+                    null, 3, "unidades", "false", "2026-12-31", null);
 
             assertThat(bien(cuerpo)).containsEntry("esNuevo", false).doesNotContainKey("fechaVencimiento");
+        }
+
+        @Test
+        @DisplayName("La higiene no lleva ni fecha ni esNuevo")
+        void higiene() {
+            Map<String, Object> cuerpo = FormularioDonacion.cuerpo(UUID.randomUUID(), "Jabones", "Higiene personal",
+                    null, null, 10, "unidades", "true", "2026-12-31", null);
+
+            assertThat(bien(cuerpo)).doesNotContainKey("esNuevo").doesNotContainKey("fechaVencimiento");
         }
 
         @Test
         @DisplayName("La foto es una URL opcional: si viene, va recortada; si no, no se manda")
         void foto() {
             Map<String, Object> conFoto = FormularioDonacion.cuerpo(UUID.randomUUID(), "Camperas", "Abrigo", null,
-                    null, 3, "unidades", true, null, "  https://fotos.org/campera.jpg ");
+                    null, 3, "unidades", "true", null, "  https://fotos.org/campera.jpg ");
             Map<String, Object> sinFoto = FormularioDonacion.cuerpo(UUID.randomUUID(), "Camperas", "Abrigo", null,
-                    null, 3, "unidades", true, null, " ");
+                    null, 3, "unidades", "true", null, " ");
 
             assertThat(bien(conFoto)).containsEntry("foto", "https://fotos.org/campera.jpg");
             assertThat(bien(sinFoto)).doesNotContainKey("foto");
         }
 
         @Test
-        @DisplayName("Con \"Otro\", la subcategoría es lo que escribió la persona")
+        @DisplayName("Con \"Otro\", la subcategoría es lo que escribió la persona y pide nuevo/usado")
         void otro() {
             Map<String, Object> cuerpo = FormularioDonacion.cuerpo(UUID.randomUUID(), "Cañas", "Otro", " Pesca ",
-                    null, 1, "unidades", true, null, null);
+                    null, 1, "unidades", "true", null, null);
 
-            assertThat(bien(cuerpo)).containsEntry("subcategoria", "Pesca");
+            assertThat(bien(cuerpo)).containsEntry("subcategoria", "Pesca").containsEntry("esNuevo", true);
+        }
+
+        @Test
+        @DisplayName("Cada categoría exige su dato: fecha para alimentos y medicamentos, nuevo/usado para la ropa")
+        void datoPropioObligatorio() {
+            assertThat(FormularioDonacion.validarUnico("Arroz", "Alimentos", null, null, 2, "kg", "true", null, null))
+                    .isEqualTo("Indicá la fecha de vencimiento.");
+            assertThat(FormularioDonacion.validarUnico("Ibuprofeno", "Medicamentos", null, null, 2, "unidades", null,
+                    null, null)).isEqualTo("Indicá la fecha de vencimiento.");
+            assertThat(FormularioDonacion.validarUnico("Ibuprofeno", "Medicamentos", null, null, 2, "unidades", null,
+                    EN_UN_ANIO, null)).isNull();
+            assertThat(FormularioDonacion.validarUnico("Camperas", "Abrigo", null, null, 2, "unidades", null,
+                    EN_UN_ANIO, null)).isEqualTo("Indicá si está nuevo o usado.");
+            assertThat(FormularioDonacion.validarUnico("Jabones", "Higiene personal", null, null, 2, "unidades", null,
+                    null, null)).isNull();
+        }
+
+        @Test
+        @DisplayName("Lo que se escribe en \"Otro\" no puede ser de una categoría conocida")
+        void otroConocido() {
+            assertThat(FormularioDonacion.validarUnico("Leche", "Otro", "Leche", null, 2, "litros", "true", null, null))
+                    .isEqualTo("«Leche» es de Bebidas y líquidos: elegí ese tipo en lugar de Otro.");
+        }
+
+        @Test
+        @DisplayName("Ya no hay cajas")
+        void sinCajas() {
+            assertThat(FormularioDonacion.validarUnico("Cuadernos", "Útiles escolares", null, null, 2, "cajas", "true",
+                    null, null)).isEqualTo("Elegí la unidad.");
         }
 
         @Test

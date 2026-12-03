@@ -285,7 +285,7 @@ class AdminControllersTest {
         @DisplayName("Registrar una donación para un email sin donante avisa que hay que registrarlo primero")
         void nuevaSinDonante() {
             String destino = controller.registrar("nadie@example.com", "Camperas", "Abrigo", null, null, 2,
-                    "unidades", true, null, null, flash);
+                    "unidades", "true", null, null, flash);
 
             assertThat(api.acciones).isEmpty();
             assertThat((String) toast()).contains("nadie@example.com");
@@ -298,7 +298,7 @@ class AdminControllersTest {
             api.donanteEncontrado = UUID.randomUUID();
 
             String destino = controller.registrar("ana@example.com", "Remeras", "Abrigo", null, null, 5,
-                    "litros", true, null, null, flash);
+                    "litros", "true", null, null, flash);
 
             assertThat(api.cuerpoEnviado).isNull();
             assertThat((String) toast()).isEqualTo("Ropa y abrigo se mide en unidades, no en litros.");
@@ -312,7 +312,7 @@ class AdminControllersTest {
             api.donanteEncontrado = UUID.randomUUID();
 
             controller.registrar("ana@example.com", "Arroz", "Alimentos", null, null, 2,
-                    "kg", true, LocalDate.now().minusDays(1).toString(), null, flash);
+                    "kg", null, LocalDate.now().minusDays(1).toString(), null, flash);
 
             assertThat(api.cuerpoEnviado).isNull();
             assertThat((String) toast()).isEqualTo("La fecha de vencimiento no puede ser anterior a hoy.");
@@ -324,16 +324,16 @@ class AdminControllersTest {
             api.donanteEncontrado = UUID.randomUUID();
 
             String destino = controller.registrar(" ana@example.com ", "Camperas", "Otro", "Equipo de pesca", null, 2,
-                    "unidades", false, "2027-01-01", "https://fotos.org/equipo.jpg", flash);
+                    "unidades", "false", "2027-01-01", "https://fotos.org/equipo.jpg", flash);
 
             assertThat(api.cuerpoEnviado).containsEntry("idDonante", api.donanteEncontrado);
             @SuppressWarnings("unchecked")
             Map<String, Object> bien = ((List<Map<String, Object>>) api.cuerpoEnviado.get("bienes")).getFirst();
-            // Con vencimiento es perecedero y va sin esNuevo: servicio-donaciones rechaza los dos datos juntos.
+            // "Otro" pide nuevo/usado: la fecha que haya quedado cargada no se manda.
             assertThat(bien).containsEntry("subcategoria", "Equipo de pesca")
-                    .containsEntry("fechaVencimiento", "2027-01-01")
+                    .containsEntry("esNuevo", false)
                     .containsEntry("foto", "https://fotos.org/equipo.jpg")
-                    .doesNotContainKey("esNuevo");
+                    .doesNotContainKey("fechaVencimiento");
             assertThat(destino).isEqualTo("redirect:/admin/donaciones");
         }
     }

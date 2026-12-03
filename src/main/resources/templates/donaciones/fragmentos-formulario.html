@@ -3,25 +3,64 @@
 <body>
 <!--
   Lo que comparten los formularios de donación (donante y administración) y de necesidad:
-  el tipo (la subcategoría que se manda al servicio) y la unidad, que depende del tipo
-  (alimentos en kilos, bebidas en litros, ropa en unidades; ver Categorias). Cada chip
-  lleva en data-unidades las que admite: app.js deja elegir solo esas.
+  el tipo (la subcategoría que se manda al servicio) y lo que depende de él (ver Categorias):
+
+  - data-unidades: las unidades que admite. Si es una sola (alimentos en kilos, bebidas en
+    litros, el resto en unidades), app.js oculta el selector y la escribe junto a la cantidad;
+    solo "Otro" deja elegir.
+  - data-tipo-bien: qué dato propio pide. Los bloques con data-segun-tipo se muestran (y sus
+    campos se envían) solo si coinciden: la fecha de vencimiento para los perecederos, nuevo
+    o usado para el resto, y nada para la higiene.
+
+  Los parámetros "tipo" son el valor elegido (o null): con él se dibuja el estado inicial,
+  por ejemplo al volver con un error. Después lo mantiene app.js.
 -->
 
 <!-- nombre: el name de los radios; elegido: el valor marcado (o null) -->
 <div class="chips-tipo" th:fragment="chips(nombre, elegido)">
-  <label class="chip" th:each="t : ${@categorias.tipos()}"><input type="radio" th:name="${nombre}" th:value="${t.valor()}" required th:checked="${elegido == t.valor()}" th:attr="data-unidades=${t.unidades()}"><span><svg
+  <label class="chip" th:each="t : ${@categorias.tipos()}"><input type="radio" th:name="${nombre}" th:value="${t.valor()}" required th:checked="${elegido == t.valor()}" th:attr="data-unidades=${t.unidades()},data-tipo-bien=${t.tipoDeBien()}"><span><svg
          th:replace="~{comun/fragmentos/componentes :: ic(${t.icono()})}"></svg><th:block th:text="${t.etiqueta()}">Alimentos</th:block></span></label>
 </div>
 
-<!-- id y nombre del select; elegida: la unidad marcada (o null) -->
-<div class="campo" th:fragment="unidad(id, nombre, elegida)">
+<!-- Junto a "Cantidad": "(en kilos)". Vacío si la unidad se elige o todavía no hay tipo. -->
+<span th:fragment="unidad-fija(tipo)" class="suave" style="font-weight:500" data-unidad-texto
+      th:with="fija=${@categorias.unidadFijaEnTexto(tipo)}" th:text="${fija == null ? '' : '(' + fija + ')'}"></span>
+
+<!-- id y nombre del select; elegida: la unidad marcada (o null). Visible solo si hay que elegir. -->
+<div class="campo" th:fragment="unidad(id, nombre, elegida, tipo)" data-elegir-unidad th:hidden="${tipo != 'Otro'}">
   <label th:for="${id}">Unidad de medida <span class="requerido" aria-hidden="true">*</span></label>
   <select th:id="${id}" th:name="${nombre}" required data-unidad th:attr="aria-describedby=${'ayuda-' + id}">
     <option th:each="u : ${@categorias.unidades()}" th:value="${u.key}" th:text="${u.value}"
             th:selected="${elegida == u.key}">Unidades</option>
   </select>
-  <p th:id="${'ayuda-' + id}" class="ayuda">Depende del tipo: alimentos en kilos, bebidas y líquidos en litros, ropa en unidades.</p>
+  <p th:id="${'ayuda-' + id}" class="ayuda">Como no está en ninguna categoría, elegí en qué se mide.</p>
 </div>
+
+<!-- Nuevo o usado: lo que no vence ni es higiene. Sin opción marcada de entrada. -->
+<fieldset class="campo" th:fragment="condicion(nombre, elegida, tipo)" data-segun-tipo="CON_ESTADO"
+          th:with="visible=${tipo != null and @categorias.tipoDeBienDe(tipo) == 'CON_ESTADO'}" th:hidden="${!visible}">
+  <legend>Condición <span class="requerido" aria-hidden="true">*</span></legend>
+  <div class="opciones">
+    <label class="opcion"><input type="radio" th:name="${nombre}" value="true" required th:disabled="${!visible}"
+                                 th:checked="${elegida == 'true'}"> Nuevo</label>
+    <label class="opcion"><input type="radio" th:name="${nombre}" value="false" required th:disabled="${!visible}"
+                                 th:checked="${elegida == 'false'}"> Usado</label>
+  </div>
+</fieldset>
+
+<!-- Fecha de vencimiento: obligatoria para alimentos, bebidas y medicamentos. -->
+<div class="campo" th:fragment="vencimiento(id, nombre, valor, tipo)" data-segun-tipo="PERECIBLE"
+     th:with="visible=${tipo != null and @categorias.tipoDeBienDe(tipo) == 'PERECIBLE'}" th:hidden="${!visible}">
+  <label th:for="${id}">Fecha de vencimiento <span class="requerido" aria-hidden="true">*</span></label>
+  <input th:id="${id}" th:name="${nombre}" type="date" data-desde-hoy required th:disabled="${!visible}"
+         th:attr="aria-describedby=${'ayuda-' + id}" th:value="${valor}">
+  <p th:id="${'ayuda-' + id}" class="ayuda">Si no tiene fecha impresa (frutas, verduras), poné hasta cuándo se puede
+    consumir. No se aceptan bienes vencidos: tiene que ser hoy o posterior.</p>
+</div>
+
+<!-- Higiene: no se pregunta nada, pero se avisa qué se acepta. -->
+<p th:fragment="aviso-higiene(tipo)" class="ayuda" data-segun-tipo="GENERICO"
+   th:hidden="${tipo == null or @categorias.tipoDeBienDe(tipo) != 'GENERICO'}">
+  Solo se aceptan productos de higiene sin abrir.</p>
 </body>
 </html>

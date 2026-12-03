@@ -308,7 +308,7 @@ public class AdminDonacionesController {
                             @RequestParam(required = false) String detalle,
                             @RequestParam int cantidad,
                             @RequestParam String unidad,
-                            @RequestParam(defaultValue = "true") boolean esNuevo,
+                            @RequestParam(required = false) String esNuevo,
                             @RequestParam(required = false) String fechaVencimiento,
                             @RequestParam(required = false) String foto,
                             RedirectAttributes flash) {

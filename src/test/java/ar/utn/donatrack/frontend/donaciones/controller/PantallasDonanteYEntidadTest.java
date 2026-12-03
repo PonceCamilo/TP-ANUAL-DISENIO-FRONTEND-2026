@@ -185,8 +185,29 @@ class PantallasDonanteYEntidadTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Camperas y alimentos")))
                 .andExpect(content().string(containsString("bloqueado")))
-                .andExpect(content().string(containsString("value=\"Abrigo\" required data-unidades=\"unidades\" checked=\"checked\"")))
+                .andExpect(content().string(containsString(
+                        "value=\"Abrigo\" required data-unidades=\"unidades\" data-tipo-bien=\"CON_ESTADO\" checked=\"checked\"")))
+                // vuelve con los campos de la ropa: nuevo/usado (con lo elegido) y sin fecha
+                .andExpect(content().string(containsString("data-segun-tipo=\"CON_ESTADO\">")))
+                .andExpect(content().string(containsString("data-segun-tipo=\"PERECIBLE\" hidden=\"hidden\">")))
+                .andExpect(content().string(containsString("value=\"false\" required checked=\"checked\"")))
+                .andExpect(content().string(containsString("data-unidad-texto>(en unidades)<")))
                 .andExpect(content().string(containsString("name=\"_csrf\"")));
+    }
+
+    @Test
+    @DisplayName("Sin tipo elegido no se pregunta ni la fecha ni nuevo/usado, y no hay nada marcado de entrada")
+    void donarSinTipoNoMuestraCamposDelBien() throws Exception {
+        mvc.perform(get("/donante/donar").sessionAttr(SesionUsuario.ATRIBUTO, donante))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-segun-tipo=\"PERECIBLE\" hidden=\"hidden\">")))
+                .andExpect(content().string(containsString("data-segun-tipo=\"CON_ESTADO\" hidden=\"hidden\">")))
+                .andExpect(content().string(containsString("data-segun-tipo=\"GENERICO\" hidden=\"hidden\">")))
+                .andExpect(content().string(containsString("data-elegir-unidad hidden=\"hidden\">")))
+                .andExpect(content().string(containsString("value=\"Medicamentos\" required data-unidades=\"unidades\" "
+                        + "data-tipo-bien=\"PERECIBLE\"")))
+                .andExpect(content().string(not(containsString("checked=\"checked\""))))
+                .andExpect(content().string(not(containsString("Cajas"))));
     }
 
     @Test
@@ -236,6 +257,8 @@ class PantallasDonanteYEntidadTest {
                 .andExpect(content().string(containsString("value=\"Alimentos\" required data-unidades=\"kg\"")))
                 .andExpect(content().string(containsString("value=\"Bebidas\" required data-unidades=\"litros\"")))
                 .andExpect(content().string(containsString("data-unidad")))
+                // la unidad solo se elige con "Otro": de entrada el selector está oculto
+                .andExpect(content().string(containsString("data-elegir-unidad hidden=\"hidden\">")))
                 .andExpect(content().string(containsString("<div data-muestra-si=\"tipo=RECURRENTE\" hidden>")))
                 .andExpect(content().string(containsString("data-recordar")));
     }
