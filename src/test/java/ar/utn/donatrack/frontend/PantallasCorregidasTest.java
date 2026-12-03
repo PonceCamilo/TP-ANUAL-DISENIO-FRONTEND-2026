@@ -156,7 +156,7 @@ class PantallasCorregidasTest {
     }
 
     @Test
-    @DisplayName("Recepciones de la entidad: la que está en camino se sigue en el mapa")
+    @DisplayName("Recepciones de la entidad: con la flota propia, la que está en camino se sigue en el mapa")
     void recepciones() throws Exception {
         SesionUsuario entidad = sesion(SesionUsuario.ENTIDAD_BENEFICIARIA);
         UUID idEntidad = UUID.randomUUID();
@@ -167,6 +167,7 @@ class PantallasCorregidasTest {
         enCamino.put("subcategoria", "Abrigo");
         enCamino.put("estado", "EN_TRASLADO");
         enCamino.put("idRutaLogistica", ruta.toString());
+        enCamino.put("proveedorLogistica", "DONATRACK");
         enCamino.put("bienes", List.of());
         Map<String, Object> lista = new HashMap<>(enCamino);
         lista.put("id", UUID.randomUUID().toString());
@@ -178,7 +179,92 @@ class PantallasCorregidasTest {
         mvc.perform(get("/entidad/recepciones").sessionAttr(SesionUsuario.ATRIBUTO, entidad))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/tracking/ruta/" + ruta)))
+                .andExpect(content().string(containsString("Confirmar recepción")))
                 .andExpect(content().string(containsString("Ver la entrega")));
+    }
+
+    private Map<String, Object> donacionDeLaEntidad(UUID idEntidad, String estado, String proveedor) {
+        Map<String, Object> d = new HashMap<>();
+        d.put("id", donacion.toString());
+        d.put("descripcion", "Frazadas");
+        d.put("subcategoria", "Abrigo");
+        d.put("estado", estado);
+        d.put("idEntidadBeneficiaria", idEntidad.toString());
+        d.put("idRutaLogistica", null);
+        d.put("proveedorLogistica", proveedor);
+        d.put("idSeguimientoLogistica", "EXTERNA".equals(proveedor) ? "EXT-7838BF20" : null);
+        d.put("fechaEntrega", null);
+        d.put("fotosEntrega", List.of());
+        Map<String, Object> bien = new HashMap<>();
+        bien.put("descripcion", "Frazada de dos plazas");
+        bien.put("cantidad", 10);
+        bien.put("unidad", "unidades");
+        bien.put("esNuevo", true);
+        bien.put("fechaVencimiento", null);
+        d.put("bienes", List.of(bien));
+        Map<String, Object> entregada = new HashMap<>();
+        entregada.put("estadoPrevio", "EN_TRASLADO");
+        entregada.put("estado", estado);
+        entregada.put("nombreTransicion", "Entrega confirmada");
+        entregada.put("fechaHora", "2026-11-20T15:30:00");
+        entregada.put("justificacion", null);
+        d.put("historialEstados", List.of(entregada));
+        return d;
+    }
+
+    @Test
+    @DisplayName("Entrega 7: con logística externa no se ofrece confirmar ni ver la entrega en Logística")
+    void recepcionesConLogisticaExterna() throws Exception {
+        SesionUsuario entidad = sesion(SesionUsuario.ENTIDAD_BENEFICIARIA);
+        UUID idEntidad = UUID.randomUUID();
+        entidad.setEntidadId(idEntidad);
+        when(donaciones.donacionesHaciaEntidad(idEntidad))
+                .thenReturn(List.of(donacionDeLaEntidad(idEntidad, "EN_TRASLADO", "EXTERNA")));
+        when(donaciones.entidad(idEntidad)).thenReturn(Map.of("id", idEntidad.toString(), "contactos", List.of()));
+
+        mvc.perform(get("/entidad/recepciones").sessionAttr(SesionUsuario.ATRIBUTO, entidad))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Va con Logística externa")))
+                .andExpect(content().string(containsString("<code>EXT-7838BF20</code>")))
+                .andExpect(content().string(not(containsString("Confirmar recepción"))))
+                .andExpect(content().string(not(containsString("/recepcion?donacion="))));
+    }
+
+    @Test
+    @DisplayName("Entrega 7: una entregada se ve en Donaciones, sea cual sea el transporte")
+    void recepcionEntregada() throws Exception {
+        SesionUsuario entidad = sesion(SesionUsuario.ENTIDAD_BENEFICIARIA);
+        UUID idEntidad = UUID.randomUUID();
+        entidad.setEntidadId(idEntidad);
+        Map<String, Object> entregada = donacionDeLaEntidad(idEntidad, "ENTREGADA", "EXTERNA");
+        entregada.put("fechaEntrega", "2026-11-20T15:30:00");
+        entregada.put("fotosEntrega", List.of("https://fotos.example/recepcion-1.jpg", "javascript:alert(1)"));
+        when(donaciones.donacionesHaciaEntidad(idEntidad)).thenReturn(List.of(entregada));
+        when(donaciones.donacion(donacion)).thenReturn(entregada);
+        when(donaciones.entidad(idEntidad)).thenReturn(Map.of("id", idEntidad.toString(), "contactos", List.of()));
+
+        mvc.perform(get("/entidad/recepciones").sessionAttr(SesionUsuario.ATRIBUTO, entidad))
+                .andExpect(content().string(containsString("href=\"/entidad/recepciones/" + donacion + "\"")))
+                .andExpect(content().string(not(containsString("/recepcion?donacion="))));
+        mvc.perform(get("/entidad/recepciones/" + donacion).sessionAttr(SesionUsuario.ATRIBUTO, entidad))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Recibida el <strong>20/11/2026 15:30</strong>")))
+                .andExpect(content().string(containsString("Frazada de dos plazas")))
+                .andExpect(content().string(containsString("Logística externa")))
+                .andExpect(content().string(containsString("src=\"https://fotos.example/recepcion-1.jpg\"")))
+                .andExpect(content().string(not(containsString("javascript:alert"))))
+                .andExpect(content().string(containsString("Entregada")));
+    }
+
+    @Test
+    @DisplayName("Entrega 7: la recepción de otra entidad no se muestra")
+    void recepcionAjena() throws Exception {
+        SesionUsuario entidad = sesion(SesionUsuario.ENTIDAD_BENEFICIARIA);
+        entidad.setEntidadId(UUID.randomUUID());
+        when(donaciones.donacion(donacion)).thenReturn(donacionDeLaEntidad(UUID.randomUUID(), "ENTREGADA", "DONATRACK"));
+
+        mvc.perform(get("/entidad/recepciones/" + donacion).sessionAttr(SesionUsuario.ATRIBUTO, entidad))
+                .andExpect(redirectedUrl("/entidad/recepciones"));
     }
 
     @Test

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{comun/fragmentos/base :: pagina('Recepción', ~{::main})}">
+<body>
+<main id="contenido" tabindex="-1">
+  <div class="contenedor">
+    <nav class="migas" aria-label="Ruta"><a th:href="@{/entidad/recepciones}" data-carga><svg th:replace="~{comun/fragmentos/componentes :: ic('arrow-left')}"></svg>Recepciones</a></nav>
+
+    <!-- Entrega 7: la recepción con lo que guarda Donaciones, sin depender de Logística
+         (que solo conoce los envíos de la flota propia). -->
+    <section class="portada" aria-labelledby="titulo">
+      <div class="fila espaciado">
+        <h1 id="titulo" style="font-size: var(--t-2xl)" th:text="${donacion.descripcion}">Frazadas</h1>
+        <span th:replace="~{comun/fragmentos/componentes :: estado(${donacion.estado})}"></span>
+      </div>
+      <p th:if="${!fechaEntrega.isEmpty()}">Recibida el <strong th:text="${fechaEntrega}">20/11/2026 15:30</strong></p>
+      <p th:if="${fechaEntrega.isEmpty()}">Todavía no se registró la entrega.</p>
+    </section>
+
+    <div class="grilla-2 seccion">
+      <section class="tarjeta" aria-labelledby="t-llego">
+        <h2 id="t-llego" style="font-size: var(--t-lg)">Qué llegó</h2>
+        <ul class="lista">
+          <li th:each="b : ${donacion.bienes}">
+            <p class="item-titulo" th:text="${b.descripcion}">Frazada de dos plazas</p>
+            <p class="suave chico" style="margin:0">
+              <span th:text="${@etiquetas.cantidad(b.cantidad)} + ' ' + ${b.unidad}">10 unidades</span>
+              <span th:if="${b['esNuevo'] != null}" th:text="${b['esNuevo']} ? ' · nuevo' : ' · usado'"></span>
+              <span th:if="${b['fechaVencimiento'] != null}" th:text="' · vence el ' + ${b['fechaVencimiento']}"></span>
+            </p>
+          </li>
+        </ul>
+
+        <h2 style="font-size: var(--t-lg); margin-top: var(--s-5)">Transporte</h2>
+        <p class="chico" th:switch="${donacion['proveedorLogistica']}">
+          <span th:case="'DONATRACK'">Flota de DonaTrack</span>
+          <span th:case="'EXTERNA'">Logística externa</span>
+          <span th:case="*" class="suave">Sin dato</span>
+          <span th:if="${donacion['idSeguimientoLogistica'] != null}"> · seguimiento <code th:text="${donacion['idSeguimientoLogistica']}">EXT-7838BF20</code></span>
+        </p>
+      </section>
+
+      <section class="tarjeta" aria-labelledby="t-fotos">
+        <h2 id="t-fotos" style="font-size: var(--t-lg)">Fotos de la recepción</h2>
+        <ul class="fotos-recepcion" th:if="${!fotos.isEmpty()}">
+          <li th:each="f, i : ${fotos}">
+            <a th:href="${f}" target="_blank" rel="noopener">
+              <img th:src="${f}" loading="lazy" th:alt="'Foto ' + ${i.count} + ' de la recepción'"></a>
+          </li>
+        </ul>
+        <p class="suave" th:if="${fotos.isEmpty()}">No se cargaron fotos con esta entrega.</p>
+      </section>
+    </div>
+
+    <section class="tarjeta seccion" aria-labelledby="t-hist">
+      <h2 id="t-hist" style="font-size: var(--t-lg)">Historial</h2>
+      <ol class="tiempo" th:if="${!historial.isEmpty()}">
+        <li th:each="h : ${historial}">
+          <p class="item-titulo" th:text="${@etiquetas.movimiento(h)}">Entregada</p>
+          <p class="suave chico" style="margin:0" th:if="${h['fechaHora'] != null}"
+             th:text="${#strings.replace(#strings.substring(h['fechaHora'], 0, 16), 'T', ' ')}">2026-11-20 15:30</p>
+          <p class="chico" style="margin:0" th:if="${h['justificacion'] != null and !#strings.isEmpty(h['justificacion'])}"
+             th:text="${h['justificacion']}"></p>
+        </li>
+      </ol>
+      <p class="suave" th:if="${historial.isEmpty()}">Todavía no hay movimientos.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

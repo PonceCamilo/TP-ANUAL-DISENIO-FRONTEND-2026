@@ -174,6 +174,60 @@ public class EntidadDonacionesController {
         return "donaciones/entidad/recepciones";
     }
 
+    /**
+     * Entrega 7: una recepción, con lo que Donaciones ya guarda: qué llegó, cuándo, las
+     * fotos, el transporte y el historial. Antes "Ver la recepción" abría la página de
+     * Logística, que solo conoce los envíos de la flota propia: con la logística externa
+     * mostraba "Esta donación no tiene una entrega".
+     */
+    @GetMapping("/recepciones/{donacionId}")
+    public String recepcion(@PathVariable UUID donacionId, HttpSession sesion, Model model, RedirectAttributes flash) {
+        UUID id = entidadId(sesion);
+        if (id == null) {
+            return "redirect:/entidad/registro";
+        }
+        Map<String, Object> donacion;
+        try {
+            donacion = api.donacion(donacionId);
+        } catch (ApiException e) {
+            donacion = null;
+        }
+        // El servicio ya no deja leer donaciones ajenas; igual se controla acá, por si cambió de destino.
+        if (donacion == null || !id.toString().equals(Mapas.texto(donacion, "idEntidadBeneficiaria"))) {
+            flash.addFlashAttribute("toastTipo", "error");
+            flash.addFlashAttribute("toast", "No encontramos esa donación entre las de tu entidad.");
+            return "redirect:/entidad/recepciones";
+        }
+        model.addAttribute("donacion", donacion);
+        model.addAttribute("fechaEntrega", fechaYHora(Mapas.texto(donacion, "fechaEntrega")));
+        model.addAttribute("fotos", fotos(donacion.get("fotosEntrega")));
+        model.addAttribute("historial", Mapas.lista(donacion.get("historialEstados")));
+        model.addAttribute("seccion", "recepciones");
+        return "donaciones/entidad/recepcion";
+    }
+
+    /** "2026-11-20T15:30:00" → "20/11/2026 15:30"; vacío si no hay fecha. */
+    static String fechaYHora(String valor) {
+        if (valor == null || valor.length() < 16) {
+            return "";
+        }
+        try {
+            return java.time.LocalDateTime.parse(valor)
+                    .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+        } catch (java.time.format.DateTimeParseException e) {
+            return "";
+        }
+    }
+
+    /** Las URLs de las fotos que son enlaces web: llegan con el aviso de Logística y van a un href. */
+    static List<String> fotos(Object valor) {
+        if (!(valor instanceof List<?> lista)) {
+            return List.of();
+        }
+        return lista.stream().filter(x -> x != null).map(x -> String.valueOf(x).strip())
+                .filter(url -> url.matches("https?://\\S+")).toList();
+    }
+
     /*
      * Entrega 6: "Disponibles" (la entidad veía las donaciones compatibles y podía
      * aceptarlas) se eliminó. El requisito 17 dice que la entidad final la elige

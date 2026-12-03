@@ -27,17 +27,30 @@
             <span th:each="b, it : ${d.bienes}" th:text="${@etiquetas.cantidad(b.cantidad)} + ' ' + ${b.unidad} + (${it.last} ? '' : ', ')"></span>
           </p>
         </div></div>
-        <div class="fila" style="gap: var(--s-3)">
+        <!-- Entrega 7: lo que se puede hacer depende del transporte. Con la flota de DonaTrack la entrega se
+             sigue y se confirma en Logística; con la logística externa la confirma el transportista desde su
+             sistema y en Logística no hay nada para ver. La recepción ya hecha se ve en Donaciones. -->
+        <div class="fila" style="gap: var(--s-3)"
+             th:with="propia=${d['proveedorLogistica'] == 'DONATRACK'},
+                      enViaje=${d.estado == 'LISTA_PARA_ENTREGAR' or d.estado == 'EN_TRASLADO'}">
           <span th:replace="~{comun/fragmentos/componentes :: estado(${d.estado})}"></span>
-          <a class="btn btn-secundario" th:if="${d.estado == 'EN_TRASLADO' and d['idRutaLogistica'] != null}"
-             th:href="@{/tracking/ruta/{ruta}(ruta=${d['idRutaLogistica']})}" data-carga>
-            <svg th:replace="~{comun/fragmentos/componentes :: ic('pin')}"></svg>Ver en el mapa</a>
-          <a class="btn btn-sol" th:if="${d.estado == 'EN_TRASLADO'}"
-             th:href="@{/recepcion(donacion=${d.id})}" data-carga>Confirmar recepción</a>
-          <a class="btn btn-secundario" th:if="${d.estado == 'LISTA_PARA_ENTREGAR'}"
-             th:href="@{/recepcion(donacion=${d.id})}" data-carga>Ver la entrega</a>
+          <th:block th:if="${propia}">
+            <a class="btn btn-secundario" th:if="${d.estado == 'EN_TRASLADO' and d['idRutaLogistica'] != null}"
+               th:href="@{/tracking/ruta/{ruta}(ruta=${d['idRutaLogistica']})}" data-carga>
+              <svg th:replace="~{comun/fragmentos/componentes :: ic('pin')}"></svg>Ver en el mapa</a>
+            <a class="btn btn-sol" th:if="${d.estado == 'EN_TRASLADO'}"
+               th:href="@{/recepcion(donacion=${d.id})}" data-carga>Confirmar recepción</a>
+            <a class="btn btn-secundario" th:if="${d.estado == 'LISTA_PARA_ENTREGAR'}"
+               th:href="@{/recepcion(donacion=${d.id})}" data-carga>Ver la entrega</a>
+          </th:block>
+          <p class="suave chico transporte-externo" style="margin:0" th:if="${!propia and enViaje}">
+            <th:block th:if="${d['proveedorLogistica'] == 'EXTERNA'}">Va con Logística externa<th:block
+                th:if="${d['idSeguimientoLogistica'] != null}"> · seguimiento <code th:text="${d['idSeguimientoLogistica']}">EXT-7838BF20</code></th:block>.
+              La entrega la confirma el transportista.</th:block>
+            <th:block th:unless="${d['proveedorLogistica'] == 'EXTERNA'}">La entrega la informa el transportista.</th:block>
+          </p>
           <a class="btn btn-secundario" th:if="${d.estado == 'ENTREGADA'}"
-             th:href="@{/recepcion(donacion=${d.id})}" data-carga>Ver la recepción</a>
+             th:href="@{/entidad/recepciones/{id}(id=${d.id})}" data-carga>Ver la recepción</a>
         </div>
       </li>
     </ul>
