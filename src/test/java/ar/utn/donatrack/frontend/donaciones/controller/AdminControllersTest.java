@@ -97,9 +97,46 @@ class AdminControllersTest {
         void detalle() {
             controller.detalle(id, model);
 
-            assertThat(model.get("destinos")).isEqualTo(List.of("VENCIDA"));
+            // Entrega 7: sin bienes vencidos no se ofrece Vencida
+            assertThat(model.get("siguientes")).isEqualTo(List.of());
+            assertThat(model.get("correcciones")).isEqualTo(List.of());
+            assertThat(model.get("sePuedeRepartir")).isEqualTo(true);
             assertThat(model.get("nombreDonante")).isEqualTo("Ana Pérez");
             assertThat(model.get("entidad")).isNull();
+        }
+
+        @Test
+        @DisplayName("Entrega 7: con bienes vencidos, el detalle ofrece marcarla como vencida")
+        void detalleConBienesVencidos() {
+            Map<String, Object> vencida = new java.util.HashMap<>(api.donacion);
+            vencida.put("tieneBienesVencidos", true);
+            api.donacion = vencida;
+
+            controller.detalle(id, model);
+
+            assertThat(model.get("siguientes")).isEqualTo(List.of("VENCIDA"));
+        }
+
+        @Test
+        @DisplayName("Entrega 7: un solo bien se reparte si hay más que lo mínimo que se separa")
+        void sePuedeRepartir() {
+            assertThat(AdminDonacionesController.sePuedeRepartir(conBienes("EN_DEPOSITO",
+                    Map.of("cantidad", 1, "unidad", "unidades")))).isFalse();
+            assertThat(AdminDonacionesController.sePuedeRepartir(conBienes("EN_DEPOSITO",
+                    Map.of("cantidad", 2, "unidad", "unidades")))).isTrue();
+            assertThat(AdminDonacionesController.sePuedeRepartir(conBienes("EN_DEPOSITO",
+                    Map.of("cantidad", 0.5, "unidad", "kg")))).isTrue();
+            assertThat(AdminDonacionesController.sePuedeRepartir(conBienes("EN_DEPOSITO",
+                    Map.of("cantidad", 0.01, "unidad", "kg")))).isFalse();
+            assertThat(AdminDonacionesController.sePuedeRepartir(conBienes("EN_DEPOSITO",
+                    Map.of("cantidad", 1, "unidad", "unidades"), Map.of("cantidad", 1, "unidad", "unidades")))).isTrue();
+            assertThat(AdminDonacionesController.sePuedeRepartir(conBienes("ASIGNACION_REALIZADA",
+                    Map.of("cantidad", 10, "unidad", "kg")))).isFalse();
+        }
+
+        @SafeVarargs
+        private static Map<String, Object> conBienes(String estado, Map<String, Object>... bienes) {
+            return Map.of("estado", estado, "bienes", List.of(bienes));
         }
 
         @Test

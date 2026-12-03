@@ -109,9 +109,31 @@ public class AdminDonacionesController {
         model.addAttribute("donante", donante);
         model.addAttribute("nombreDonante", Administracion.nombreDeDonante(donante));
         model.addAttribute("entidad", entidad);
-        model.addAttribute("destinos", Transiciones.deDonacion(estado));
+        // Entrega 7: el cuadro "Qué sigue" separa los pasos normales de las correcciones
+        // manuales (lo que avisa Logística), y Vencida aparece solo si algún bien venció.
+        model.addAttribute("siguientes", Transiciones.siguientesDeDonacion(estado,
+                Boolean.TRUE.equals(donacion.get("tieneBienesVencidos"))));
+        model.addAttribute("correcciones", Transiciones.correccionesDeDonacion(estado));
+        model.addAttribute("sePuedeRepartir", sePuedeRepartir(donacion));
         model.addAttribute("pestania", "donaciones");
         return "donaciones/admin/detalle";
+    }
+
+    /**
+     * Repartir necesita que quede algo en la original: con varios bienes siempre se
+     * puede; con uno solo, si hay más que lo mínimo que se separa (1 unidad o 0,01 kg o litros).
+     */
+    static boolean sePuedeRepartir(Map<String, Object> donacion) {
+        if (!"EN_DEPOSITO".equals(Mapas.texto(donacion, "estado"))) {
+            return false;
+        }
+        List<Map<String, Object>> bienes = Mapas.lista(donacion.get("bienes"));
+        if (bienes.size() != 1) {
+            return bienes.size() > 1;
+        }
+        Map<String, Object> bien = bienes.getFirst();
+        BigDecimal minimo = new BigDecimal(Cantidades.paso(Mapas.texto(bien, "unidad")));
+        return Cantidades.numero(bien.get("cantidad")).compareTo(minimo) > 0;
     }
 
     @PostMapping("/{id}/estado")

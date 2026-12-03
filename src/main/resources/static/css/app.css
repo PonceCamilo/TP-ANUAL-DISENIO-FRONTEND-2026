@@ -305,6 +305,20 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .banner-error { background: var(--c-error-tinte); border-color: #f0b4ab; }
 .banner-aviso { background: var(--c-aviso-tinte); border-color: #f0d68a; }
 .banner[hidden] { display: none; }
+
+/* ---------- Qué sigue (detalle de la donación, Entrega 7) ---------- */
+.que-sigue > p { margin: 0; }
+.que-sigue .banner { margin-bottom: 0; }
+details.desplegable { border: 1px solid var(--c-linea); border-radius: var(--r-md); padding: 0 var(--s-4); }
+details.desplegable > summary { cursor: pointer; min-height: var(--objetivo-min); display: flex; align-items: center; font-weight: 600; color: var(--c-ruta); }
+details.desplegable > summary:focus-visible { outline: 3px solid var(--c-foco); outline-offset: 2px; border-radius: var(--r-sm); }
+details.desplegable[open] { padding-bottom: var(--s-4); }
+details.desplegable[open] > summary { margin-bottom: var(--s-2); }
+details.desplegable > * + * { margin-top: var(--s-3); }
+details.correccion > summary { color: var(--c-texto-suave); }
+.zona-peligro { border-top: 1px solid var(--c-linea); padding-top: var(--s-4); }
+.zona-peligro .btn { color: var(--c-error); border-color: #f0b4ab; }
+.zona-peligro .btn:hover { background: var(--c-error-tinte); color: #9c2d21; border-color: var(--c-error); }
 .cerrar { width: var(--objetivo-min); height: var(--objetivo-min); margin: calc(-1 * var(--s-2)) calc(-1 * var(--s-3)) calc(-1 * var(--s-2)) 0; border: 0; background: transparent; cursor: pointer; border-radius: 50%; color: inherit; display: grid; place-items: center; }
 .cerrar:hover { background: rgba(16, 37, 63, .09); }
 

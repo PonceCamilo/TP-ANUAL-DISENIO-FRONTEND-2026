@@ -103,23 +103,43 @@ class CandidatosYTransicionesTest {
     class TransicionesPermitidas {
 
         @Test
-        @DisplayName("Una donación en depósito solo se puede marcar vencida a mano: la asignación tiene su propia pantalla")
+        @DisplayName("Entrega 7: en depósito se ofrece Vencida solo si algún bien ya venció")
         void enDeposito() {
-            assertThat(Transiciones.deDonacion("EN_DEPOSITO")).containsExactly("VENCIDA");
+            assertThat(Transiciones.siguientesDeDonacion("EN_DEPOSITO", true)).containsExactly("VENCIDA");
+            assertThat(Transiciones.siguientesDeDonacion("EN_DEPOSITO", false)).isEmpty();
+            assertThat(Transiciones.correccionesDeDonacion("EN_DEPOSITO")).isEmpty();
         }
 
         @Test
         @DisplayName("Una donación asignada no ofrece cambios manuales: se despacha a logística")
         void asignada() {
-            assertThat(Transiciones.deDonacion("ASIGNACION_REALIZADA")).isEmpty();
+            assertThat(Transiciones.siguientesDeDonacion("ASIGNACION_REALIZADA", false)).isEmpty();
+            assertThat(Transiciones.correccionesDeDonacion("ASIGNACION_REALIZADA")).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Entrega 7: lo que informa Logística queda como corrección manual")
+        void correccionesDeLogistica() {
+            assertThat(Transiciones.siguientesDeDonacion("LISTA_PARA_ENTREGAR", false)).isEmpty();
+            assertThat(Transiciones.correccionesDeDonacion("LISTA_PARA_ENTREGAR")).containsExactly("EN_TRASLADO");
+            assertThat(Transiciones.siguientesDeDonacion("EN_TRASLADO", false)).isEmpty();
+            assertThat(Transiciones.correccionesDeDonacion("EN_TRASLADO")).containsExactly("ENTREGADA", "ENTREGA_FALLIDA");
+        }
+
+        @Test
+        @DisplayName("Entrega 7: tras una entrega fallida, volver al depósito es el paso normal y reenviar, la corrección")
+        void entregaFallida() {
+            assertThat(Transiciones.siguientesDeDonacion("ENTREGA_FALLIDA", false)).containsExactly("EN_DEPOSITO");
+            assertThat(Transiciones.correccionesDeDonacion("ENTREGA_FALLIDA")).containsExactly("EN_TRASLADO");
         }
 
         @Test
         @DisplayName("Entregada y vencida son estados finales")
         void finales() {
-            assertThat(Transiciones.deDonacion("ENTREGADA")).isEmpty();
-            assertThat(Transiciones.deDonacion("VENCIDA")).isEmpty();
-            assertThat(Transiciones.deDonacion(null)).isEmpty();
+            for (String estado : new String[] {"ENTREGADA", "VENCIDA", null}) {
+                assertThat(Transiciones.siguientesDeDonacion(estado, true)).isEmpty();
+                assertThat(Transiciones.correccionesDeDonacion(estado)).isEmpty();
+            }
         }
 
         @Test

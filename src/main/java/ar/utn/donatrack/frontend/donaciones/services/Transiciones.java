@@ -11,14 +11,24 @@ import java.util.Map;
  * Donaciones: a ASIGNACION_REALIZADA no se llega cambiando el estado sino
  * asignando una entidad, y a LISTA_PARA_ENTREGAR despachando a logística (los
  * dos registran datos además del estado), así que no aparecen como opción.
+ *
+ * Entrega 7: se separan los pasos que da la administración de las correcciones
+ * manuales. En camino, Entregada, Entrega fallida y el reintento los informa
+ * Logística sola; si se cambian a mano, Logística no se entera, así que la pantalla
+ * los ofrece aparte, plegados y con esa advertencia.
  */
 public final class Transiciones {
 
-    private static final Map<String, List<String>> DONACION = Map.of(
+    /** Lo que hace la administración en el curso normal de la donación. */
+    private static final Map<String, List<String>> DONACION_NORMAL = Map.of(
             "EN_DEPOSITO", List.of("VENCIDA"),
+            "ENTREGA_FALLIDA", List.of("EN_DEPOSITO"));
+
+    /** Lo que avisa Logística y la administración corrige solo si el aviso no llegó. */
+    private static final Map<String, List<String>> DONACION_CORRECCION = Map.of(
             "LISTA_PARA_ENTREGAR", List.of("EN_TRASLADO"),
             "EN_TRASLADO", List.of("ENTREGADA", "ENTREGA_FALLIDA"),
-            "ENTREGA_FALLIDA", List.of("EN_TRASLADO", "EN_DEPOSITO"));
+            "ENTREGA_FALLIDA", List.of("EN_TRASLADO"));
 
     private static final Map<String, List<String>> DONANTE = Map.of(
             "ACTIVO", List.of("INACTIVO", "BLOQUEADO"),
@@ -32,8 +42,22 @@ public final class Transiciones {
 
     private Transiciones() {}
 
-    public static List<String> deDonacion(String estado) {
-        return estado == null ? List.of() : DONACION.getOrDefault(estado, List.of());
+    /**
+     * Los pasos normales desde ese estado. A VENCIDA solo si algún bien ya venció
+     * (el servicio lo informa en tieneBienesVencidos y rechaza el cambio si no).
+     */
+    public static List<String> siguientesDeDonacion(String estado, boolean tieneBienesVencidos) {
+        if (estado == null) {
+            return List.of();
+        }
+        return DONACION_NORMAL.getOrDefault(estado, List.of()).stream()
+                .filter(destino -> !"VENCIDA".equals(destino) || tieneBienesVencidos)
+                .toList();
+    }
+
+    /** Las correcciones manuales desde ese estado, para cuando Logística no avisó. */
+    public static List<String> correccionesDeDonacion(String estado) {
+        return estado == null ? List.of() : DONACION_CORRECCION.getOrDefault(estado, List.of());
     }
 
     public static List<String> deDonante(String estado) {

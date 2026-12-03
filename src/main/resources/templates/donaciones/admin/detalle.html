@@ -31,8 +31,6 @@
         <h2 style="font-size: var(--t-lg); margin-top: var(--s-5)">Destino</h2>
         <p class="item-titulo" th:if="${entidad != null}" th:text="${entidad.razonSocial}">Comedor Los Pibes</p>
         <p class="suave" th:if="${entidad == null}">Todavía no tiene entidad asignada.</p>
-        <a class="btn btn-sol" th:if="${donacion.estado == 'EN_DEPOSITO'}" th:href="@{/admin/donaciones/{id}/candidatos(id=${donacion.id})}" data-carga>
-          <svg th:replace="~{comun/fragmentos/componentes :: ic('pin')}"></svg>Elegir entidad</a>
         <p class="chico suave" style="margin-top: var(--s-3)" th:if="${donacion['proveedorLogistica'] != null}">
           Transporte: <strong th:text="${donacion.proveedorLogistica}">DONATRACK</strong>
           <span th:if="${donacion['idSeguimientoLogistica'] != null}"> · seguimiento <code th:text="${donacion.idSeguimientoLogistica}"></code></span>
@@ -54,66 +52,120 @@
       </section>
     </div>
 
-    <section class="tarjeta seccion" id="dividir" aria-labelledby="t-dividir"
-             th:if="${donacion.estado == 'EN_DEPOSITO' and (donacion.bienes.size() > 1 or (donacion.bienes.size() == 1 and donacion.bienes[0].cantidad > (@etiquetas.paso(donacion.bienes[0].unidad) == '1' ? 1 : 0.01)))}">
-      <h2 id="t-dividir" style="font-size: var(--t-lg)">Repartir entre varias entidades</h2>
-      <p class="suave chico">Indicá cuánto de cada bien va a otra entidad. Esa parte se separa en una donación nueva
-        (de la misma persona, en depósito) y elegís su destino; esta se queda con el resto.</p>
-      <form method="post" th:action="@{/admin/donaciones/{id}/dividir(id=${donacion.id})}" class="pila" data-carga>
-        <div class="grilla-2">
-          <div class="campo" th:each="b : ${donacion.bienes}">
-            <label th:for="${'dividir-' + b['id']}">
-              <span th:text="${b.descripcion}">Arroz</span>
-              <span class="suave" style="font-weight:500" th:text="'(hay ' + ${@etiquetas.cantidad(b.cantidad)} + ' ' + ${b.unidad} + ')'">(hay 10 kg)</span>
-            </label>
-            <input th:id="${'dividir-' + b['id']}" th:name="${'cantidad_' + b['id']}" type="number" min="0"
-                   th:max="${b.cantidad}" value="0" th:step="${@etiquetas.paso(b.unidad)}"
-                   th:attr="inputmode=${@etiquetas.teclado(b.unidad)}">
-          </div>
-        </div>
-        <div><button class="btn btn-secundario" type="submit" data-cargando="Separando…">
-          <svg th:replace="~{comun/fragmentos/componentes :: ic('box')}"></svg>Separar esa parte</button></div>
-      </form>
-    </section>
-
     <div class="grilla-2 seccion">
-      <section class="tarjeta pila" aria-labelledby="t-acciones">
-        <h2 id="t-acciones" style="font-size: var(--t-lg)">Acciones</h2>
+      <!-- Entrega 7: todo lo que se puede hacer con la donación, según su estado, en un solo cuadro.
+           Lo que informa Logística (en camino, entregada, fallida, reintento) va aparte, plegado:
+           si se cambia a mano, Logística no se entera. -->
+      <section class="tarjeta pila que-sigue" id="que-sigue" aria-labelledby="t-sigue">
+        <h2 id="t-sigue" style="font-size: var(--t-lg)">Qué sigue</h2>
 
-        <form th:if="${donacion.estado == 'ASIGNACION_REALIZADA'}" method="post" th:action="@{/admin/donaciones/despachos}" class="pila" data-carga>
-          <input type="hidden" name="ids" th:value="${donacion.id}">
-          <div class="campo">
-            <label for="proveedor">Despachar a logística con</label>
-            <select id="proveedor" name="proveedor">
-              <option value="">El que esté disponible</option>
-              <option value="DONATRACK">Flota de DonaTrack</option>
-              <option value="EXTERNA">Logística externa</option>
-            </select>
-          </div>
-          <button class="btn btn-sol" type="submit" data-cargando="Despachando…"><svg th:replace="~{comun/fragmentos/componentes :: ic('truck')}"></svg>Despachar</button>
-        </form>
-
-        <form th:if="${!destinos.isEmpty()}" method="post" th:action="@{/admin/donaciones/{id}/estado(id=${donacion.id})}" class="pila" data-carga>
-          <fieldset class="campo">
-            <legend>Cambiar el estado a</legend>
-            <div class="opciones">
-              <label class="opcion" th:each="d, i : ${destinos}">
-                <input type="radio" name="estado" th:value="${d}" th:checked="${i.first}" required>
-                <span th:text="${@etiquetas.estado(d)}">Vencida</span>
-              </label>
+        <th:block th:if="${donacion.estado == 'EN_DEPOSITO'}">
+          <th:block th:unless="${siguientes.contains('VENCIDA')}">
+            <p class="suave">Está en el depósito, esperando destino.</p>
+            <div class="fila">
+              <a class="btn btn-sol" th:href="@{/admin/donaciones/{id}/candidatos(id=${donacion.id})}" data-carga>
+                <svg th:replace="~{comun/fragmentos/componentes :: ic('pin')}"></svg>Elegir entidad</a>
             </div>
-          </fieldset>
-          <div class="campo">
-            <label for="justificacion">Motivo <span class="suave" style="font-weight:500">(obligatorio para una entrega fallida)</span></label>
-            <textarea id="justificacion" name="justificacion" maxlength="500" placeholder="Ej.: el producto venció el 10/11"></textarea>
-          </div>
-          <button class="btn" type="submit" data-cargando="Guardando…">Cambiar estado</button>
-        </form>
+          </th:block>
+          <th:block th:if="${siguientes.contains('VENCIDA')}">
+            <div class="banner banner-aviso" role="note">
+              <svg th:replace="~{comun/fragmentos/componentes :: ic('alert')}"></svg>
+              <div>Tiene bienes vencidos, así que no se puede asignar. Si solo venció una parte, repartí la parte
+                que sirve y marcá el resto como vencido.</div>
+            </div>
+            <div class="fila">
+              <button type="button" class="btn" data-modal="confirmar-vencida">
+                <svg th:replace="~{comun/fragmentos/componentes :: ic('alert')}"></svg>Marcar como vencida</button>
+            </div>
+          </th:block>
 
-        <p class="suave" th:if="${destinos.isEmpty() and donacion.estado != 'ASIGNACION_REALIZADA' and donacion.estado != 'EN_DEPOSITO'}">
+          <details class="desplegable" id="dividir" th:if="${sePuedeRepartir}">
+            <summary>Repartir entre varias entidades</summary>
+            <p class="suave chico">Indicá cuánto de cada bien va a otra entidad. Esa parte se separa en una donación
+              nueva (de la misma persona, en depósito) y elegís su destino; esta se queda con el resto.</p>
+            <form method="post" th:action="@{/admin/donaciones/{id}/dividir(id=${donacion.id})}" class="pila" data-carga>
+              <div class="campo" th:each="b : ${donacion.bienes}">
+                <label th:for="${'dividir-' + b['id']}">
+                  <span th:text="${b.descripcion}">Arroz</span>
+                  <span class="suave" style="font-weight:500" th:text="'(hay ' + ${@etiquetas.cantidad(b.cantidad)} + ' ' + ${b.unidad} + ')'">(hay 10 kg)</span>
+                </label>
+                <input th:id="${'dividir-' + b['id']}" th:name="${'cantidad_' + b['id']}" type="number" min="0"
+                       th:max="${b.cantidad}" value="0" th:step="${@etiquetas.paso(b.unidad)}"
+                       th:attr="inputmode=${@etiquetas.teclado(b.unidad)}">
+              </div>
+              <div><button class="btn btn-secundario" type="submit" data-cargando="Separando…">
+                <svg th:replace="~{comun/fragmentos/componentes :: ic('box')}"></svg>Separar esa parte</button></div>
+            </form>
+          </details>
+        </th:block>
+
+        <th:block th:if="${donacion.estado == 'ASIGNACION_REALIZADA'}">
+          <p class="suave">Ya tiene destino<th:block th:if="${entidad != null}">: <strong th:text="${entidad.razonSocial}">Comedor</strong></th:block>.
+            Falta despacharla a logística.</p>
+          <form method="post" th:action="@{/admin/donaciones/despachos}" class="pila" data-carga>
+            <input type="hidden" name="ids" th:value="${donacion.id}">
+            <div class="campo">
+              <label for="proveedor">Despachar con</label>
+              <select id="proveedor" name="proveedor">
+                <option value="">El que esté disponible</option>
+                <option value="DONATRACK">Flota de DonaTrack</option>
+                <option value="EXTERNA">Logística externa</option>
+              </select>
+            </div>
+            <div><button class="btn btn-sol" type="submit" data-cargando="Despachando…"><svg th:replace="~{comun/fragmentos/componentes :: ic('truck')}"></svg>Despachar</button></div>
+          </form>
+        </th:block>
+
+        <p class="suave" th:if="${donacion.estado == 'LISTA_PARA_ENTREGAR'}">
+          Esperando que Logística inicie el recorrido.</p>
+        <p class="suave" th:if="${donacion.estado == 'EN_TRASLADO'}">
+          Está en camino. Logística informa cuando se entrega o si la entrega falla.</p>
+
+        <th:block th:if="${donacion.estado == 'ENTREGA_FALLIDA'}">
+          <p class="suave">La entrega no se pudo hacer. Volvela al depósito para elegirle otro destino.</p>
+          <div class="fila">
+            <button type="button" class="btn" data-modal="confirmar-deposito">
+              <svg th:replace="~{comun/fragmentos/componentes :: ic('warehouse')}"></svg>Volver al depósito</button>
+          </div>
+        </th:block>
+
+        <p class="suave" th:if="${donacion.estado == 'ENTREGADA' or donacion.estado == 'VENCIDA'}">
           Esta donación ya terminó su recorrido.</p>
 
-        <div>
+        <details class="desplegable correccion" th:if="${!correcciones.isEmpty()}">
+          <summary>Corrección manual (si Logística no avisó)</summary>
+          <div class="banner banner-aviso" role="note">
+            <svg th:replace="~{comun/fragmentos/componentes :: ic('alert')}"></svg>
+            <div>Este paso lo informa Logística sola. Si lo cambiás a mano, Logística no se entera: usalo solo si
+              el aviso no llegó.</div>
+          </div>
+          <form method="post" th:action="@{/admin/donaciones/{id}/estado(id=${donacion.id})}" class="pila" data-carga>
+            <th:block th:if="${correcciones.size() == 1}">
+              <input type="hidden" name="estado" th:value="${correcciones[0]}">
+              <div><button class="btn btn-secundario" type="submit" data-cargando="Guardando…"
+                           th:text="'Pasar a ' + ${@etiquetas.estado(correcciones[0])}">Pasar a En camino</button></div>
+            </th:block>
+            <th:block th:if="${correcciones.size() > 1}">
+              <fieldset class="campo">
+                <legend>Pasar a</legend>
+                <div class="opciones">
+                  <label class="opcion" th:each="d : ${correcciones}">
+                    <input type="radio" name="estado" th:value="${d}" required>
+                    <span th:text="${@etiquetas.estado(d)}">Entregada</span>
+                  </label>
+                </div>
+              </fieldset>
+              <div class="campo" data-muestra-si="estado=ENTREGA_FALLIDA" hidden>
+                <label for="justificacion">Qué pasó <span class="requerido" aria-hidden="true">*</span></label>
+                <textarea id="justificacion" name="justificacion" maxlength="500" required
+                          placeholder="Ej.: no había nadie para recibirla"></textarea>
+              </div>
+              <div><button class="btn btn-secundario" type="submit" data-cargando="Guardando…">Cambiar estado</button></div>
+            </th:block>
+          </form>
+        </details>
+
+        <div class="zona-peligro">
           <button type="button" class="btn btn-secundario" data-modal="confirmar-baja"
                   th:data-accion="@{/admin/donaciones/{id}/eliminar(id=${donacion.id})}"
                   data-detalle="La donación deja de aparecer en los listados. Queda guardada con su historial.">
@@ -134,6 +186,42 @@
         <p class="suave" th:if="${historial.isEmpty()}">Todavía no hay movimientos.</p>
       </section>
     </div>
+
+    <!-- Un solo destino: botón directo y esta confirmación, en lugar de un radio con una opción. -->
+    <dialog id="confirmar-vencida" class="modal" aria-labelledby="confirmar-vencida-t" th:if="${siguientes.contains('VENCIDA')}">
+      <h2 id="confirmar-vencida-t">¿Marcar como vencida?</h2>
+      <p>Vencida es un estado final: la donación ya no se asigna ni vuelve al depósito.</p>
+      <form method="post" th:action="@{/admin/donaciones/{id}/estado(id=${donacion.id})}" class="pila">
+        <input type="hidden" name="estado" value="VENCIDA">
+        <div class="campo">
+          <label for="motivo-vencida">Motivo <span class="suave" style="font-weight:500">(opcional)</span></label>
+          <textarea id="motivo-vencida" name="justificacion" maxlength="500"
+                    placeholder="Si lo dejás vacío, anotamos cuándo venció"></textarea>
+        </div>
+        <div class="fila">
+          <button type="button" class="btn btn-secundario" data-cancelar>Cancelar</button>
+          <button type="submit" class="btn">Marcar como vencida</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="confirmar-deposito" class="modal" aria-labelledby="confirmar-deposito-t" th:if="${siguientes.contains('EN_DEPOSITO')}">
+      <h2 id="confirmar-deposito-t">¿Volver al depósito?</h2>
+      <p>La donación deja de estar asignada<th:block th:if="${entidad != null}"> a <strong th:text="${entidad.razonSocial}">Comedor</strong></th:block>
+        y vuelve a esperar destino.</p>
+      <form method="post" th:action="@{/admin/donaciones/{id}/estado(id=${donacion.id})}" class="pila">
+        <input type="hidden" name="estado" value="EN_DEPOSITO">
+        <div class="campo">
+          <label for="motivo-deposito">Motivo <span class="suave" style="font-weight:500">(opcional)</span></label>
+          <textarea id="motivo-deposito" name="justificacion" maxlength="500"
+                    placeholder="Ej.: la entidad cerró por vacaciones"></textarea>
+        </div>
+        <div class="fila">
+          <button type="button" class="btn btn-secundario" data-cancelar>Cancelar</button>
+          <button type="submit" class="btn">Volver al depósito</button>
+        </div>
+      </form>
+    </dialog>
 
     <dialog th:replace="~{comun/fragmentos/componentes :: confirmar('confirmar-baja', '¿Dar de baja esta donación?')}"></dialog>
   </div>

@@ -164,11 +164,26 @@
       var elegido = document.querySelector('input[name="' + partes[0] + '"]:checked');
       var visible = elegido && elegido.value === partes[1];
       bloque.hidden = !visible;
-      bloque.querySelectorAll('select,input').forEach(function (c) { c.disabled = !visible; });
+      bloque.querySelectorAll('select,input,textarea').forEach(function (c) { c.disabled = !visible; });
     }
     radios.forEach(function (r) { r.addEventListener('change', actualizar); });
     actualizar();
   });
+
+  // ---- desplegables: si la dirección apunta a uno (o a algo adentro), se abre ----
+  // Ej.: al volver con un error de "Repartir", la página va a #dividir y el formulario
+  // tiene que quedar a la vista.
+  function abrirDesplegableDeLaDireccion() {
+    if (!location.hash) return;
+    var destino = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    var desplegable = destino && destino.closest('details');
+    if (desplegable) {
+      desplegable.open = true;
+      destino.scrollIntoView();
+    }
+  }
+  abrirDesplegableDeLaDireccion();
+  window.addEventListener('hashchange', abrirDesplegableDeLaDireccion);
 
   function radiosDelBien(raiz, nombre) {
     return Array.prototype.filter.call(raiz.querySelectorAll('input[type="radio"]'), function (r) {

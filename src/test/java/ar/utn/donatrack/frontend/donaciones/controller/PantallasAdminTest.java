@@ -121,15 +121,15 @@ class PantallasAdminTest {
         }
 
         @Test
-        @DisplayName("Detalle en depósito: elegir entidad, marcar vencida y dar de baja")
+        @DisplayName("Detalle en depósito: elegir entidad y dar de baja (Vencida, solo si algún bien venció)")
         void detalleEnDeposito() throws Exception {
             mvc.perform(comoAdmin("/admin/donaciones/" + api.donacion.get("id")))
                     .andExpect(status().isOk())
                     .andExpect(content().string(containsString("Elegir entidad")))
-                    .andExpect(content().string(containsString("value=\"VENCIDA\"")))
+                    .andExpect(content().string(not(containsString("value=\"VENCIDA\""))))
                     .andExpect(content().string(containsString("Ana Pérez")))
                     .andExpect(content().string(containsString("Dar de baja")))
-                    .andExpect(content().string(not(containsString("Despachar a logística con"))));
+                    .andExpect(content().string(not(containsString("Despachar con"))));
         }
 
         @Test
@@ -140,9 +140,11 @@ class PantallasAdminTest {
 
             mvc.perform(comoAdmin("/admin/donaciones/" + api.donacion.get("id")))
                     .andExpect(status().isOk())
-                    .andExpect(content().string(containsString("Despachar a logística con")))
+                    .andExpect(content().string(containsString("Despachar con")))
+                    .andExpect(content().string(containsString("Ya tiene destino")))
                     .andExpect(content().string(containsString("Comedor Los Pibes")))
-                    .andExpect(content().string(not(containsString("Cambiar el estado a"))));
+                    .andExpect(content().string(not(containsString("Corrección manual"))))
+                    .andExpect(content().string(not(containsString("name=\"estado\""))));
         }
 
         @Test
@@ -228,6 +230,78 @@ class PantallasAdminTest {
             mvc.perform(comoAdmin("/admin/donaciones/" + donacion.get("id")))
                     .andExpect(status().isOk())
                     .andExpect(content().string(not(containsString("Repartir entre varias entidades"))));
+        }
+
+        private org.springframework.test.web.servlet.ResultActions detalleEn(String estado, boolean conVencidos)
+                throws Exception {
+            Map<String, Object> donacion = new java.util.HashMap<>(DonacionesApiFalsa.donacion(UUID.randomUUID(), estado));
+            donacion.put("tieneBienesVencidos", conVencidos);
+            api.donacion = donacion;
+            return mvc.perform(comoAdmin("/admin/donaciones/" + donacion.get("id"))).andExpect(status().isOk());
+        }
+
+        @Test
+        @DisplayName("Entrega 7: Qué sigue en depósito: elegir entidad y repartir, sin Vencida ni correcciones")
+        void queSigueEnDeposito() throws Exception {
+            detalleEn("EN_DEPOSITO", false)
+                    .andExpect(content().string(containsString("Qué sigue")))
+                    .andExpect(content().string(containsString("Elegir entidad")))
+                    .andExpect(content().string(containsString("<summary>Repartir entre varias entidades</summary>")))
+                    .andExpect(content().string(containsString("Dar de baja")))
+                    .andExpect(content().string(not(containsString("Marcar como vencida"))))
+                    .andExpect(content().string(not(containsString("Corrección manual"))))
+                    .andExpect(content().string(not(containsString("name=\"estado\""))));
+        }
+
+        @Test
+        @DisplayName("Entrega 7: con bienes vencidos, Marcar como vencida con confirmación y sin Elegir entidad")
+        void queSigueConVencidos() throws Exception {
+            detalleEn("EN_DEPOSITO", true)
+                    .andExpect(content().string(containsString("data-modal=\"confirmar-vencida\"")))
+                    .andExpect(content().string(containsString("id=\"confirmar-vencida\"")))
+                    .andExpect(content().string(containsString("name=\"estado\" value=\"VENCIDA\"")))
+                    .andExpect(content().string(containsString("Tiene bienes vencidos")))
+                    .andExpect(content().string(not(containsString("Elegir entidad"))));
+        }
+
+        @Test
+        @DisplayName("Entrega 7: lista para entregar espera a Logística; pasar a En camino es una corrección manual")
+        void queSigueListaParaEntregar() throws Exception {
+            detalleEn("LISTA_PARA_ENTREGAR", false)
+                    .andExpect(content().string(containsString("Esperando que Logística inicie el recorrido")))
+                    .andExpect(content().string(containsString("Corrección manual (si Logística no avisó)")))
+                    .andExpect(content().string(containsString("Logística no se entera")))
+                    .andExpect(content().string(containsString("name=\"estado\" value=\"EN_TRASLADO\"")))
+                    .andExpect(content().string(containsString("Pasar a En camino")))
+                    .andExpect(content().string(not(containsString("Repartir entre varias entidades"))));
+        }
+
+        @Test
+        @DisplayName("Entrega 7: en camino, Entregada o Entrega fallida a mano, y el motivo solo para la fallida")
+        void queSigueEnCamino() throws Exception {
+            detalleEn("EN_TRASLADO", false)
+                    .andExpect(content().string(containsString("Logística informa cuando se entrega")))
+                    .andExpect(content().string(containsString("value=\"ENTREGADA\" required")))
+                    .andExpect(content().string(containsString("value=\"ENTREGA_FALLIDA\" required")))
+                    .andExpect(content().string(containsString("data-muestra-si=\"estado=ENTREGA_FALLIDA\" hidden")));
+        }
+
+        @Test
+        @DisplayName("Entrega 7: tras una entrega fallida, volver al depósito con confirmación o reenviar como corrección")
+        void queSigueEntregaFallida() throws Exception {
+            detalleEn("ENTREGA_FALLIDA", false)
+                    .andExpect(content().string(containsString("data-modal=\"confirmar-deposito\"")))
+                    .andExpect(content().string(containsString("name=\"estado\" value=\"EN_DEPOSITO\"")))
+                    .andExpect(content().string(containsString("Pasar a En camino")));
+        }
+
+        @Test
+        @DisplayName("Entrega 7: una donación entregada ya terminó su recorrido")
+        void queSigueEntregada() throws Exception {
+            detalleEn("ENTREGADA", false)
+                    .andExpect(content().string(containsString("Esta donación ya terminó su recorrido.")))
+                    .andExpect(content().string(not(containsString("Corrección manual"))))
+                    .andExpect(content().string(not(containsString("Elegir entidad"))));
         }
 
         @Test
