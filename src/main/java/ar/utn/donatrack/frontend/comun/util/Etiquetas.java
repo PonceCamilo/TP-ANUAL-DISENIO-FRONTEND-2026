@@ -29,6 +29,14 @@ public final class Etiquetas {
 
     private Etiquetas() {}
 
+    /**
+     * Entrega 7: una cantidad como se lee en Argentina y sin ceros de más ("20", "4,5",
+     * "1.250,75"). El JSON del servicio llega como Double y se vería "20.0".
+     */
+    public static String cantidad(Object valor) {
+        return Cantidades.enTexto(valor);
+    }
+
     public static String estado(String codigo) {
         if (codigo == null) {
             return "";

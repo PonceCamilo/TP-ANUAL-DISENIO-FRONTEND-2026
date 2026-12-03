@@ -29,7 +29,7 @@
       <div class="grupo-2">
         <div class="campo">
           <label for="cantidadObjetivo">Cantidad que necesitás <span th:replace="~{donaciones/fragmentos-formulario :: unidad-fija(null)}"></span> <span class="requerido" aria-hidden="true">*</span></label>
-          <input id="cantidadObjetivo" name="cantidadObjetivo" type="number" min="1" required inputmode="numeric">
+          <input id="cantidadObjetivo" name="cantidadObjetivo" type="number" min="1" step="1" required inputmode="numeric" data-cantidad>
         </div>
         <div th:replace="~{donaciones/fragmentos-formulario :: unidad('unidad', 'unidad', null, null)}"></div>
       </div>

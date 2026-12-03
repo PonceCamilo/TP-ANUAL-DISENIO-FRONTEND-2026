@@ -45,10 +45,10 @@
               <div class="suave chico" th:text="${n.tipo} + (${#strings.isEmpty(n.campania)} ? '' : ' · ' + ${n.campania})">Extraordinaria · Invierno</div>
             </td>
             <td th:text="${n.subcategoria}">Alimentos</td>
-            <td th:text="${n.recibida} + ' de ' + ${n.objetivo} + ' ' + ${n.unidad}">10 de 30 kg</td>
+            <td th:text="${@etiquetas.cantidad(n.recibida)} + ' de ' + ${@etiquetas.cantidad(n.objetivo)} + ' ' + ${n.unidad}">10 de 30 kg</td>
             <td>
               <span th:if="${n.satisfecha}" class="estado estado-ok">Cubierta</span>
-              <span th:unless="${n.satisfecha}" th:text="${n.falta} + ' ' + ${n.unidad}">20 kg</span>
+              <span th:unless="${n.satisfecha}" th:text="${@etiquetas.cantidad(n.falta)} + ' ' + ${n.unidad}">20 kg</span>
             </td>
             <td style="min-width: 8rem">
               <div class="progreso" th:classappend="${n.satisfecha} ? 'completo'" role="progressbar" th:aria-valuenow="${n.porcentaje}" aria-valuemin="0" aria-valuemax="100"

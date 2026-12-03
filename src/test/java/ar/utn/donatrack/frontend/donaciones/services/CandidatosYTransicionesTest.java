@@ -1,5 +1,6 @@
 package ar.utn.donatrack.frontend.donaciones.services;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -77,7 +78,7 @@ class CandidatosYTransicionesTest {
                     .extracting(p -> p.get("puesto")).containsExactly(2, 1);
             // Solo las necesidades abiertas de la misma subcategoría, con lo que falta y su unidad.
             assertThat((List<Map<String, Object>>) primera.get("necesidades")).singleElement()
-                    .satisfies(n -> assertThat(n).containsEntry("nombre", "Camperas").containsEntry("falta", 15)
+                    .satisfies(n -> assertThat(n).containsEntry("nombre", "Camperas").containsEntry("falta", new BigDecimal("15"))
                             .containsEntry("unidad", "unidades"));
             assertThat((List<Map<String, Object>>) filas.get(1).get("puestos"))
                     .extracting(p -> p.get("puesto")).containsExactly(1, 0);

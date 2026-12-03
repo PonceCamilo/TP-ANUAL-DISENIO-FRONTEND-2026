@@ -6,6 +6,7 @@ import ar.utn.donatrack.frontend.comun.exceptions.ApiException;
 import ar.utn.donatrack.frontend.donaciones.services.DonacionesApi;
 import ar.utn.donatrack.frontend.donaciones.services.Pagina;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -124,11 +125,11 @@ class DonacionesApiFalsa extends DonacionesApi {
     @Override
     public UUID buscarDonante(String email) { return donanteEncontrado; }
 
-    Map<UUID, Integer> cantidadesDivididas;
+    Map<UUID, BigDecimal> cantidadesDivididas;
     Map<String, Object> parteNueva = Map.of("id", UUID.randomUUID().toString());
 
     @Override
-    public Map<String, Object> dividir(UUID donacionId, Map<UUID, Integer> cantidades) {
+    public Map<String, Object> dividir(UUID donacionId, Map<UUID, BigDecimal> cantidades) {
         registrar("dividir " + donacionId);
         cantidadesDivididas = cantidades;
         return parteNueva;
@@ -200,6 +201,16 @@ class DonacionesApiFalsa extends DonacionesApi {
 
     @Override
     public void asignar(UUID donacionId, UUID entidadId) { registrar("asignar " + entidadId); }
+
+    /** Entrega 7: para ver qué cantidad objetivo llega al servicio (12,5 litros). */
+    @Override
+    public void crearNecesidad(UUID entidadId, UUID campaniaId, Map<String, Object> cuerpo) {
+        if (falla != null) {
+            throw falla;
+        }
+        cuerpoEnviado = cuerpo;
+        registrar("crearNecesidad");
+    }
 
     @Override
     public void crearDonacion(Map<String, Object> cuerpo) {

@@ -56,7 +56,7 @@
                th:alt="'Donación de ' + ${d.subcategoria} + ' entregada'"
                style="width:100%; height:10rem; object-fit:cover; border-radius: var(--r-md); margin-bottom: var(--s-3)">
           <p class="item-titulo" style="margin:0"
-             th:text="${d.cantidad} + ' ' + (${d.unidad} ?: '') + ' de ' + ${d.subcategoria}">5 kg de Arroz</p>
+             th:text="${@etiquetas.cantidad(d.cantidad)} + ' ' + (${d.unidad} ?: '') + ' de ' + ${d.subcategoria}">5 kg de Arroz</p>
           <p class="suave chico" style="margin:0" th:if="${e != null}"
              th:text="'Para ' + ${e.razonSocial} + (${e.localidad != null} ? ' · ' + ${e.localidad} : '')">Para Comedor Los Pibes · Lanús</p>
           <p class="suave chico" style="margin:0">Entregada el
@@ -80,7 +80,7 @@
       <ul id="puntos-entregas" hidden>
         <li th:each="d : ${enElMapa}"
             th:attr="data-lat=${d.entidad.latitud}, data-lng=${d.entidad.longitud}, data-entidad=${d.entidad.razonSocial},
-                     data-detalle=${d.cantidad + ' ' + (d.unidad ?: '') + ' de ' + d.subcategoria + ' · ' + #strings.substring(d.fechaEntrega, 0, 10)}"></li>
+                     data-detalle=${@etiquetas.cantidad(d.cantidad) + ' ' + (d.unidad ?: '') + ' de ' + d.subcategoria + ' · ' + #strings.substring(d.fechaEntrega, 0, 10)}"></li>
       </ul>
       <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
       <script>

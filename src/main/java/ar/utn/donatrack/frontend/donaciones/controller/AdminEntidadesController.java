@@ -84,7 +84,8 @@ public class AdminEntidadesController {
         }
         filas.sort(java.util.Comparator
                 .comparing((Map<String, Object> f) -> (Boolean) f.get("satisfecha"))
-                .thenComparing(f -> -((Integer) f.get("falta")))
+                .thenComparing((Map<String, Object> f) -> (java.math.BigDecimal) f.get("falta"),
+                        java.util.Comparator.reverseOrder())
                 .thenComparing(f -> String.valueOf(f.get("razonSocial")).toLowerCase()));
         subcategorias.remove("");
         model.addAttribute("necesidades", filas);

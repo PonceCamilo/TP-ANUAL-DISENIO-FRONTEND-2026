@@ -45,7 +45,7 @@
           <li th:each="b : ${donacion.bienes}">
             <p class="item-titulo" th:text="${b.descripcion}">Campera</p>
             <p class="suave chico" style="margin:0">
-              <span th:text="${b.cantidad} + ' ' + ${b.unidad}">3 unidades</span>
+              <span th:text="${@etiquetas.cantidad(b.cantidad)} + ' ' + ${b.unidad}">3 unidades</span>
               <span th:if="${b['esNuevo'] != null}" th:text="${b.esNuevo} ? ' · nuevo' : ' · usado'"></span>
               <span th:if="${b['fechaVencimiento'] != null}" th:text="' · vence el ' + ${b.fechaVencimiento}"></span>
             </p>
@@ -55,7 +55,7 @@
     </div>
 
     <section class="tarjeta seccion" id="dividir" aria-labelledby="t-dividir"
-             th:if="${donacion.estado == 'EN_DEPOSITO' and (donacion.bienes.size() > 1 or (donacion.bienes.size() == 1 and donacion.bienes[0].cantidad > 1))}">
+             th:if="${donacion.estado == 'EN_DEPOSITO' and (donacion.bienes.size() > 1 or (donacion.bienes.size() == 1 and donacion.bienes[0].cantidad > (@etiquetas.paso(donacion.bienes[0].unidad) == '1' ? 1 : 0.01)))}">
       <h2 id="t-dividir" style="font-size: var(--t-lg)">Repartir entre varias entidades</h2>
       <p class="suave chico">Indicá cuánto de cada bien va a otra entidad. Esa parte se separa en una donación nueva
         (de la misma persona, en depósito) y elegís su destino; esta se queda con el resto.</p>
@@ -64,10 +64,11 @@
           <div class="campo" th:each="b : ${donacion.bienes}">
             <label th:for="${'dividir-' + b['id']}">
               <span th:text="${b.descripcion}">Arroz</span>
-              <span class="suave" style="font-weight:500" th:text="'(hay ' + ${b.cantidad} + ' ' + ${b.unidad} + ')'">(hay 10 kg)</span>
+              <span class="suave" style="font-weight:500" th:text="'(hay ' + ${@etiquetas.cantidad(b.cantidad)} + ' ' + ${b.unidad} + ')'">(hay 10 kg)</span>
             </label>
             <input th:id="${'dividir-' + b['id']}" th:name="${'cantidad_' + b['id']}" type="number" min="0"
-                   th:max="${b.cantidad}" value="0" inputmode="numeric">
+                   th:max="${b.cantidad}" value="0" th:step="${@etiquetas.paso(b.unidad)}"
+                   th:attr="inputmode=${@etiquetas.teclado(b.unidad)}">
           </div>
         </div>
         <div><button class="btn btn-secundario" type="submit" data-cargando="Separando…">

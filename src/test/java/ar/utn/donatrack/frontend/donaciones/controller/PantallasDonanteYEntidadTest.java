@@ -4,6 +4,7 @@ import ar.utn.donatrack.frontend.comun.exceptions.ApiException;
 import ar.utn.donatrack.frontend.comun.seguridad.SesionUsuario;
 import ar.utn.donatrack.frontend.donaciones.services.Pagina;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -159,7 +160,7 @@ class PantallasDonanteYEntidadTest {
                 .containsEntry("descripcion", "Camperas y alimentos");
         List<Map<String, Object>> bienes = (List<Map<String, Object>>) api.cuerpoEnviado.get("bienes");
         assertThat(bienes).hasSize(2);
-        assertThat(bienes.get(0)).containsEntry("esNuevo", false).containsEntry("cantidad", 3)
+        assertThat(bienes.get(0)).containsEntry("esNuevo", false).containsEntry("cantidad", new BigDecimal("3"))
                 .doesNotContainKey("fechaVencimiento");
         assertThat(bienes.get(1)).containsEntry("fechaVencimiento", "2026-12-31")
                 .containsEntry("unidad", "kg").doesNotContainKey("esNuevo");
@@ -211,6 +212,89 @@ class PantallasDonanteYEntidadTest {
     }
 
     @Test
+    @DisplayName("Entrega 7: donar 4,5 kg de alimento manda 4.5; 2,5 camperas vuelve al formulario con el aviso")
+    @SuppressWarnings("unchecked")
+    void donarConDecimales() throws Exception {
+        api.cuerpoEnviado = null;
+        MockHttpSession sesion = new MockHttpSession();
+        sesion.setAttribute(SesionUsuario.ATRIBUTO, donante);
+        CsrfToken csrf = (CsrfToken) mvc.perform(get("/donante/donar").session(sesion))
+                .andReturn().getRequest().getAttribute(CsrfToken.class.getName());
+        String enUnAnio = java.time.LocalDate.now().plusYears(1).toString();
+
+        mvc.perform(post("/donante/donar").session(sesion)
+                        .param(csrf.getParameterName(), csrf.getToken())
+                        .param("descripcion", "Camperas")
+                        .param("bienes[0].subcategoria", "Abrigo")
+                        .param("bienes[0].cantidad", "2,5")
+                        .param("bienes[0].unidad", "unidades")
+                        .param("bienes[0].esNuevo", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("la cantidad va sin decimales")))
+                // vuelve con lo escrito (con punto, que es lo que entiende el campo numérico)
+                // y el campo de a 1, como corresponde a las unidades
+                .andExpect(content().string(containsString("step=\"1\"")))
+                .andExpect(content().string(containsString("value=\"2.5\"")));
+        assertThat(api.cuerpoEnviado).isNull();
+
+        mvc.perform(post("/donante/donar").session(sesion)
+                        .param(csrf.getParameterName(), csrf.getToken())
+                        .param("descripcion", "Arroz suelto")
+                        .param("bienes[0].subcategoria", "Alimentos")
+                        .param("bienes[0].cantidad", "4,5")
+                        .param("bienes[0].unidad", "kg")
+                        .param("bienes[0].fechaVencimiento", enUnAnio))
+                .andExpect(status().is3xxRedirection());
+
+        List<Map<String, Object>> bienes = (List<Map<String, Object>>) api.cuerpoEnviado.get("bienes");
+        assertThat(bienes.getFirst()).containsEntry("cantidad", new BigDecimal("4.5")).containsEntry("unidad", "kg");
+    }
+
+    @Test
+    @DisplayName("Entrega 7: si se vuelve al formulario con kilos, el campo de cantidad va de a 0,01 con teclado decimal")
+    void donarConKilosVuelveConPasoDecimal() throws Exception {
+        api.falla = new ApiException("El donante está bloqueado.", 422);
+        MockHttpSession sesion = new MockHttpSession();
+        sesion.setAttribute(SesionUsuario.ATRIBUTO, donante);
+        CsrfToken csrf = (CsrfToken) mvc.perform(get("/donante/donar").session(sesion))
+                .andReturn().getRequest().getAttribute(CsrfToken.class.getName());
+
+        mvc.perform(post("/donante/donar").session(sesion)
+                        .param(csrf.getParameterName(), csrf.getToken())
+                        .param("descripcion", "Arroz suelto")
+                        .param("bienes[0].subcategoria", "Alimentos")
+                        .param("bienes[0].cantidad", "4.5")
+                        .param("bienes[0].unidad", "kg")
+                        .param("bienes[0].fechaVencimiento", java.time.LocalDate.now().plusYears(1).toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("min=\"0.01\" step=\"0.01\"")))
+                .andExpect(content().string(containsString("inputmode=\"decimal\"")))
+                .andExpect(content().string(containsString("value=\"4.5\"")));
+    }
+
+    @Test
+    @DisplayName("El detalle de la donación muestra las cantidades como en Argentina: 4,5 kg, 20 unidades")
+    void detalleConDecimales() throws Exception {
+        Map<String, Object> donacion = new HashMap<>(DonacionesApiFalsa.donacion(UUID.randomUUID(), "EN_DEPOSITO"));
+        donacion.put("idDonante", idDonante.toString());
+        donacion.put("fechaEntrega", null);
+        // Como lo manda el servicio: el alimento trae esNuevo en null.
+        Map<String, Object> arroz = new HashMap<>(Map.of("descripcion", "Arroz", "cantidad", 4.5, "unidad", "kg"));
+        arroz.put("esNuevo", null);
+        donacion.put("bienes", List.of(arroz,
+                Map.of("descripcion", "Camperas", "cantidad", 20.0, "unidad", "unidades", "esNuevo", true)));
+        api.donacion = donacion;
+
+        mvc.perform(get("/donante/donaciones/{id}", donacion.get("id")).sessionAttr(SesionUsuario.ATRIBUTO, donante))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("4,5 kg<")))
+                .andExpect(content().string(containsString("20 unidades · nuevo")))
+                .andExpect(content().string(not(containsString("20.0"))))
+                // el alimento no tiene nuevo/usado: no se muestra como usado
+                .andExpect(content().string(not(containsString("kg · usado"))));
+    }
+
+    @Test
     @DisplayName("Entidades muestra nombre, zona y necesidades abiertas, sin datos de contacto")
     void entidades() throws Exception {
         api.paginaDeEntidadesPublicas = new Pagina(List.of(Map.of(
@@ -225,6 +309,21 @@ class PantallasDonanteYEntidadTest {
                 .andExpect(content().string(containsString("Lanús, Buenos Aires")))
                 .andExpect(content().string(containsString("10 de 30 kg recibidas")))
                 .andExpect(content().string(containsString("Campaña: Invierno")));
+    }
+
+    @Test
+    @DisplayName("Entrega 7: una necesidad de 12,5 litros se ve con coma decimal")
+    void entidadesConDecimales() throws Exception {
+        api.paginaDeEntidadesPublicas = new Pagina(List.of(Map.of(
+                "ubicacion", Map.of("idEntidad", UUID.randomUUID().toString(), "razonSocial", "Comedor Los Pibes",
+                        "localidad", "Lanús", "provincia", "Buenos Aires"),
+                "necesidadesAbiertas", List.of(Map.of("nombre", "Leche", "subcategoria", "Bebidas",
+                        "cantidadObjetivo", 12.5, "cantidadRecibida", 2.25, "unidad", "litros",
+                        "campania", "Invierno")))), 1, 1, 1);
+
+        mvc.perform(get("/donante/entidades").sessionAttr(SesionUsuario.ATRIBUTO, donante))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("2,25 de 12,5 litros recibidas")));
     }
 
     @Test
@@ -281,6 +380,37 @@ class PantallasDonanteYEntidadTest {
                 .andExpect(redirectedUrl("/entidad/campanias/" + campania + "/necesidades/nueva"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash()
                         .attribute("toast", "Alimentos se mide en kilos, no en litros."));
+    }
+
+    @Test
+    @DisplayName("Entrega 7: una necesidad de 12,5 litros de leche llega al servicio; una de 2,5 camperas no")
+    void necesidadConDecimales() throws Exception {
+        entidad.setEntidadId(UUID.randomUUID());
+        api.cuerpoEnviado = null;
+        UUID campania = UUID.randomUUID();
+        MockHttpSession sesion = new MockHttpSession();
+        sesion.setAttribute(SesionUsuario.ATRIBUTO, entidad);
+        CsrfToken csrf = (CsrfToken) mvc.perform(get("/entidad/campanias/{id}/necesidades/nueva", campania).session(sesion))
+                .andReturn().getRequest().getAttribute(CsrfToken.class.getName());
+
+        mvc.perform(post("/entidad/campanias/{id}/necesidades", campania).session(sesion)
+                        .param(csrf.getParameterName(), csrf.getToken())
+                        .param("nombre", "Camperas").param("subcategoria", "Abrigo").param("cantidadObjetivo", "2,5")
+                        .param("tipo", "EXTRAORDINARIA"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/entidad/campanias/" + campania + "/necesidades/nueva"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash()
+                        .attribute("toast", "La cantidad va sin decimales: solo los kilos y los litros se pueden fraccionar."));
+        assertThat(api.cuerpoEnviado).isNull();
+
+        mvc.perform(post("/entidad/campanias/{id}/necesidades", campania).session(sesion)
+                        .param(csrf.getParameterName(), csrf.getToken())
+                        .param("nombre", "Leche").param("subcategoria", "Bebidas").param("cantidadObjetivo", "12,5")
+                        .param("unidad", "litros").param("tipo", "RECURRENTE"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/entidad/panel"));
+        assertThat(api.cuerpoEnviado).containsEntry("cantidadObjetivo", new BigDecimal("12.5"))
+                .containsEntry("unidad", "litros");
     }
 
     @Test

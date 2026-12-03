@@ -3,6 +3,7 @@ package ar.utn.donatrack.frontend.donaciones.controller;
 import ar.utn.donatrack.frontend.comun.exceptions.ApiException;
 import ar.utn.donatrack.frontend.autenticacion.services.AuthClient;
 import ar.utn.donatrack.frontend.comun.seguridad.SesionUsuario;
+import ar.utn.donatrack.frontend.comun.util.Cantidades;
 import ar.utn.donatrack.frontend.comun.util.Mapas;
 import ar.utn.donatrack.frontend.donaciones.services.Categorias;
 import ar.utn.donatrack.frontend.donaciones.services.DonacionesApi;
@@ -92,7 +93,7 @@ public class EntidadDonacionesController {
                                  @RequestParam(required = false) String descripcion,
                                  @RequestParam String subcategoria,
                                  @RequestParam(required = false) String subcategoriaOtra,
-                                 @RequestParam int cantidadObjetivo, @RequestParam String tipo,
+                                 @RequestParam String cantidadObjetivo, @RequestParam String tipo,
                                  @RequestParam(required = false) String periodo,
                                  @RequestParam(required = false) String unidad,
                                  HttpSession sesion, RedirectAttributes flash) {
@@ -116,12 +117,19 @@ public class EntidadDonacionesController {
             flash.addFlashAttribute("toast", unidadIncoherente);
             return "redirect:" + volverAlFormulario;
         }
+        // Entrega 7: 12,5 litros sí; 2,5 camperas no (lo que va en unidades se pide entero).
+        String cantidadInvalida = Cantidades.error(cantidadObjetivo, unidadElegida);
+        if (cantidadInvalida != null) {
+            flash.addFlashAttribute("toastTipo", "error");
+            flash.addFlashAttribute("toast", cantidadInvalida.substring(0, 1).toUpperCase() + cantidadInvalida.substring(1));
+            return "redirect:" + volverAlFormulario;
+        }
         Map<String, Object> cuerpo = new LinkedHashMap<>();
         cuerpo.put("tipo", "RECURRENTE".equals(tipo) ? "RECURRENTE" : "EXTRAORDINARIA");
         cuerpo.put("nombre", nombre.trim());
         cuerpo.put("descripcion", descripcion == null ? "" : descripcion.trim());
         cuerpo.put("subcategoria", esOtroTipo ? subcategoriaOtra.trim() : subcategoria.trim());
-        cuerpo.put("cantidadObjetivo", cantidadObjetivo);
+        cuerpo.put("cantidadObjetivo", Cantidades.leer(cantidadObjetivo));
         // Entrega 6: en qué se mide (las mismas unidades que elige quien dona).
         cuerpo.put("unidad", unidadElegida);
         if ("RECURRENTE".equals(tipo)) {

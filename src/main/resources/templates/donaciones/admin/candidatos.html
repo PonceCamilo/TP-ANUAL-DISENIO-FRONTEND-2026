@@ -44,8 +44,8 @@
               <ul class="necesidades-candidata" th:if="${!e.necesidades.isEmpty()}">
                 <li th:each="n : ${e.necesidades}">
                   <strong th:text="${n.nombre}">Arroz</strong>:
-                  le faltan <span th:text="${n.falta} + ' ' + (${#strings.isEmpty(n.unidad)} ? 'unidades' : ${n.unidad})">20 kg</span>
-                  <span class="suave" th:text="'(recibió ' + ${n.recibida} + ' de ' + ${n.objetivo} + ')'">(recibió 10 de 30)</span>
+                  le faltan <span th:text="${@etiquetas.cantidad(n.falta)} + ' ' + (${#strings.isEmpty(n.unidad)} ? 'unidades' : ${n.unidad})">20 kg</span>
+                  <span class="suave" th:text="'(recibió ' + ${@etiquetas.cantidad(n.recibida)} + ' de ' + ${@etiquetas.cantidad(n.objetivo)} + ')'">(recibió 10 de 30)</span>
                 </li>
               </ul>
               <p class="suave chico" style="margin:0" th:if="${e.necesidades.isEmpty()}">No tiene una necesidad abierta de esta subcategoría.</p>
@@ -58,13 +58,13 @@
                     <div class="fila espaciado">
                       <strong th:text="${n.nombre}">Arroz</strong>
                       <span class="estado estado-ok" th:if="${n.satisfecha}">Cubierta</span>
-                      <span class="estado" th:unless="${n.satisfecha}" th:text="|Faltan ${n.falta} ${n.unidad}|">Faltan 20 kg</span>
+                      <span class="estado" th:unless="${n.satisfecha}" th:text="|Faltan ${@etiquetas.cantidad(n.falta)} ${n.unidad}|">Faltan 20 kg</span>
                     </div>
                     <p class="suave chico" th:text="|${n.campania} · ${n.subcategoria} · ${n.tipo}|">Campaña · Alimentos</p>
                     <p class="chico" th:if="${!#strings.isEmpty(n.descripcion)}" th:text="${n.descripcion}">Descripción</p>
                     <progress class="incentivos-progreso" max="100" th:value="${n.porcentaje}"
                               th:aria-label="|Avance de ${n.nombre}|"></progress>
-                    <p class="suave chico" th:text="|Recibió ${n.recibida} de ${n.objetivo} ${n.unidad} · ${n.porcentaje}%|">Recibió 10 de 30 kg</p>
+                    <p class="suave chico" th:text="|Recibió ${@etiquetas.cantidad(n.recibida)} de ${@etiquetas.cantidad(n.objetivo)} ${n.unidad} · ${n.porcentaje}%|">Recibió 10 de 30 kg</p>
                   </li>
                 </ul>
                 <a class="btn btn-secundario btn-chico" th:href="@{/admin/entidades/{id}(id=${e.id})}" data-carga>Ver entidad completa</a>

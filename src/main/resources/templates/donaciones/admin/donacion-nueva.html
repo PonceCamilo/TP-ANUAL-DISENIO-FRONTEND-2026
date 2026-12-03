@@ -36,7 +36,7 @@
           <label for="cantidad">Cantidad <span th:replace="~{donaciones/fragmentos-formulario :: unidad-fija(null)}"></span> <span class="requerido" aria-hidden="true">*</span></label>
           <div class="cantidad">
             <button type="button" data-paso="-1" aria-label="Restar uno"><svg th:replace="~{comun/fragmentos/componentes :: ic('minus')}"></svg></button>
-            <input id="cantidad" name="cantidad" type="number" min="1" value="1" required inputmode="numeric">
+            <input id="cantidad" name="cantidad" type="number" min="1" step="1" value="1" required inputmode="numeric" data-cantidad>
             <button type="button" data-paso="1" aria-label="Sumar uno"><svg th:replace="~{comun/fragmentos/componentes :: ic('plus')}"></svg></button>
           </div>
         </div>

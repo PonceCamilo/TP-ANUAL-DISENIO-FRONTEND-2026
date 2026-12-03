@@ -6,6 +6,7 @@ import ar.utn.donatrack.frontend.comun.seguridad.SesionUsuario;
 import ar.utn.donatrack.frontend.donaciones.services.ImportacionCsvClient;
 import ar.utn.donatrack.frontend.donaciones.services.Pagina;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -225,7 +226,7 @@ class AdminControllersTest {
             String destino = controller.dividir(id, parametros, flash);
 
             assertThat(api.acciones).containsExactly("dividir " + id);
-            assertThat(api.cantidadesDivididas).containsExactly(Map.entry(bien, 4));
+            assertThat(api.cantidadesDivididas).containsExactly(Map.entry(bien, new BigDecimal("4")));
             assertThat(destino).isEqualTo("redirect:/admin/donaciones/" + api.parteNueva.get("id") + "/candidatos");
             assertThat(tipoDeToast()).isEqualTo("ok");
         }
@@ -248,6 +249,56 @@ class AdminControllersTest {
             controller.dividir(id, Map.of("cantidad_" + UUID.randomUUID(), "3"), flash);
 
             assertThat(toast()).isEqualTo("Tiene que quedar algo en la donación original");
+        }
+
+        @Test
+        @DisplayName("Entrega 7: de 10 kg se separan 2,25 kg (con coma o con punto)")
+        void dividirConDecimales() {
+            UUID arroz = UUID.randomUUID();
+            UUID leche = UUID.randomUUID();
+            Map<String, String> parametros = new java.util.LinkedHashMap<>();
+            parametros.put("cantidad_" + arroz, "2,25");
+            parametros.put("cantidad_" + leche, "1.5");
+
+            controller.dividir(id, parametros, flash);
+
+            assertThat(api.cantidadesDivididas).containsExactly(
+                    Map.entry(arroz, new BigDecimal("2.25")), Map.entry(leche, new BigDecimal("1.5")));
+            assertThat(tipoDeToast()).isEqualTo("ok");
+        }
+
+        @Test
+        @DisplayName("Entrega 7: una cantidad que no es un número o con más de 2 decimales no llega al servicio")
+        void dividirConCantidadesMalEscritas() {
+            String destino = controller.dividir(id, Map.of("cantidad_" + UUID.randomUUID(), "dos"), flash);
+
+            assertThat(api.acciones).isEmpty();
+            assertThat(destino).isEqualTo("redirect:/admin/donaciones/" + id + "#dividir");
+            assertThat((String) toast()).isEqualTo("Revisá las cantidades: tienen que ser números.");
+
+            controller.dividir(id, Map.of("cantidad_" + UUID.randomUUID(), "2,255"), flash);
+
+            assertThat(api.acciones).isEmpty();
+            assertThat((String) toast()).isEqualTo("Las cantidades admiten hasta 2 decimales.");
+        }
+
+        @Test
+        @DisplayName("Entrega 7: registrar 4,5 kg de alimento manda 4.5 al servicio; 2,5 camperas no llega")
+        void nuevaConDecimales() {
+            api.donanteEncontrado = UUID.randomUUID();
+
+            controller.registrar("ana@example.com", "Camperas", "Abrigo", null, null, "2,5",
+                    "unidades", "true", null, null, flash);
+
+            assertThat(api.cuerpoEnviado).isNull();
+            assertThat((String) toast()).startsWith("La cantidad va sin decimales");
+
+            controller.registrar("ana@example.com", "Arroz", "Alimentos", null, null, "4,5",
+                    "kg", null, LocalDate.now().plusMonths(6).toString(), null, flash);
+
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> bienes = (List<Map<String, Object>>) api.cuerpoEnviado.get("bienes");
+            assertThat(bienes.getFirst()).containsEntry("cantidad", new BigDecimal("4.5"));
         }
 
         @Test
@@ -284,7 +335,7 @@ class AdminControllersTest {
         @Test
         @DisplayName("Registrar una donación para un email sin donante avisa que hay que registrarlo primero")
         void nuevaSinDonante() {
-            String destino = controller.registrar("nadie@example.com", "Camperas", "Abrigo", null, null, 2,
+            String destino = controller.registrar("nadie@example.com", "Camperas", "Abrigo", null, null, "2",
                     "unidades", "true", null, null, flash);
 
             assertThat(api.acciones).isEmpty();
@@ -297,7 +348,7 @@ class AdminControllersTest {
         void nuevaConUnidadIncoherente() {
             api.donanteEncontrado = UUID.randomUUID();
 
-            String destino = controller.registrar("ana@example.com", "Remeras", "Abrigo", null, null, 5,
+            String destino = controller.registrar("ana@example.com", "Remeras", "Abrigo", null, null, "5",
                     "litros", "true", null, null, flash);
 
             assertThat(api.cuerpoEnviado).isNull();
@@ -311,7 +362,7 @@ class AdminControllersTest {
         void nuevaVencida() {
             api.donanteEncontrado = UUID.randomUUID();
 
-            controller.registrar("ana@example.com", "Arroz", "Alimentos", null, null, 2,
+            controller.registrar("ana@example.com", "Arroz", "Alimentos", null, null, "2",
                     "kg", null, LocalDate.now().minusDays(1).toString(), null, flash);
 
             assertThat(api.cuerpoEnviado).isNull();
@@ -323,7 +374,7 @@ class AdminControllersTest {
         void nueva() {
             api.donanteEncontrado = UUID.randomUUID();
 
-            String destino = controller.registrar(" ana@example.com ", "Camperas", "Otro", "Equipo de pesca", null, 2,
+            String destino = controller.registrar(" ana@example.com ", "Camperas", "Otro", "Equipo de pesca", null, "2",
                     "unidades", "false", "2027-01-01", "https://fotos.org/equipo.jpg", flash);
 
             assertThat(api.cuerpoEnviado).containsEntry("idDonante", api.donanteEncontrado);
@@ -523,7 +574,7 @@ class AdminControllersTest {
             controller.necesidades(false, null, model);
             List<Map<String, Object>> abiertas = (List<Map<String, Object>>) model.get("necesidades");
             assertThat(abiertas).extracting(n -> n.get("nombre")).containsExactly("Cuadernos", "Arroz");
-            assertThat(abiertas.get(1)).containsEntry("falta", 2).containsEntry("unidad", "kg").containsEntry("porcentaje", 80);
+            assertThat(abiertas.get(1)).containsEntry("falta", new BigDecimal("2")).containsEntry("unidad", "kg").containsEntry("porcentaje", 80);
 
             controller.necesidades(true, "alimentos", model);
             assertThat((List<Map<String, Object>>) model.get("necesidades"))

@@ -211,6 +211,19 @@
   // de las opciones se apaga. Si admite una sola, el selector se oculta (igual se envía)
   // y la unidad se escribe junto a la cantidad: "Cantidad (en kilos)". Solo "Otro" deja elegir.
   var UNIDAD_EN_TEXTO = { kg: 'en kilos', litros: 'en litros', unidades: 'en unidades' };
+
+  // Entrega 7: en kilos y litros la cantidad lleva hasta 2 decimales (4,5 kg); en unidades,
+  // solo enteros. El navegador avisa antes de enviar si no respeta el paso.
+  var CON_DECIMALES = { kg: true, litros: true };
+  function ajustarCantidad(raiz, unidad) {
+    var campo = raiz.querySelector('input[data-cantidad]');
+    if (!campo) return;
+    var decimales = !!CON_DECIMALES[unidad];
+    campo.step = decimales ? '0.01' : '1';
+    campo.min = decimales ? '0.01' : '1';
+    campo.setAttribute('inputmode', decimales ? 'decimal' : 'numeric');
+  }
+
   function enlazarUnidades(raiz) {
     var select = raiz.querySelector('select[data-unidad]');
     if (!select) return;
@@ -233,8 +246,10 @@
       var fija = permitidas && permitidas.length === 1 ? permitidas[0] : null;
       if (eleccion) eleccion.hidden = !permitidas || !!fija;
       if (texto) texto.textContent = fija && UNIDAD_EN_TEXTO[fija] ? '(' + UNIDAD_EN_TEXTO[fija] + ')' : '';
+      ajustarCantidad(raiz, select.value);
     }
     chips.forEach(function (r) { r.addEventListener('change', actualizar); });
+    select.addEventListener('change', function () { ajustarCantidad(raiz, select.value); });
     actualizar();
   }
 
@@ -322,13 +337,25 @@
   }
 
   // ---- cantidad con − / + ----------------------------------------------------------
+  // Los botones mueven de a 1 aunque el campo admita decimales (4,5 kg → 5,5 kg), sin
+  // bajar del mínimo; se redondea a 2 decimales para no arrastrar errores de punto flotante.
+  // Si el campo va de a 1 (unidades) y quedó un decimal de antes (2,5), va al entero
+  // siguiente o al anterior (3 o 2).
   function engancharCantidad(grupo) {
     var campo = grupo.querySelector('input');
     grupo.querySelectorAll('button[data-paso]').forEach(function (b) {
       b.addEventListener('click', function () {
-        var min = parseInt(campo.min || '1', 10);
-        var nuevo = (parseInt(campo.value || String(min), 10) || min) + parseInt(b.dataset.paso, 10);
-        campo.value = Math.max(min, nuevo);
+        var min = parseFloat(campo.min || '1');
+        var paso = parseInt(b.dataset.paso, 10);
+        var actual = parseFloat(String(campo.value || '').replace(',', '.'));
+        if (isNaN(actual)) actual = min;
+        var nuevo;
+        if ((parseFloat(campo.step) || 1) >= 1) {
+          nuevo = paso > 0 ? Math.floor(actual) + paso : Math.ceil(actual) + paso;
+        } else {
+          nuevo = Math.round((actual + paso) * 100) / 100;
+        }
+        campo.value = String(Math.max(min, nuevo));
       });
     });
   }

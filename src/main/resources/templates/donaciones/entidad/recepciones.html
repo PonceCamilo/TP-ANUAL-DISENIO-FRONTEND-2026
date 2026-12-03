@@ -24,7 +24,7 @@
         <div class="item-cuerpo"><span class="icono-circulo"><svg th:replace="~{comun/fragmentos/componentes :: ic('truck')}"></svg></span><div>
           <p class="item-titulo" th:text="${d.descripcion}">Frazadas</p>
           <p class="suave chico">
-            <span th:each="b, it : ${d.bienes}" th:text="${b.cantidad} + ' ' + ${b.unidad} + (${it.last} ? '' : ', ')"></span>
+            <span th:each="b, it : ${d.bienes}" th:text="${@etiquetas.cantidad(b.cantidad)} + ' ' + ${b.unidad} + (${it.last} ? '' : ', ')"></span>
           </p>
         </div></div>
         <div class="fila" style="gap: var(--s-3)">

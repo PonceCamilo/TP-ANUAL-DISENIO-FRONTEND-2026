@@ -1,6 +1,7 @@
 package ar.utn.donatrack.frontend.donaciones.controller;
 
 import ar.utn.donatrack.frontend.comun.exceptions.ApiException;
+import ar.utn.donatrack.frontend.comun.util.Cantidades;
 import ar.utn.donatrack.frontend.comun.util.Etiquetas;
 import ar.utn.donatrack.frontend.comun.util.Mapas;
 import ar.utn.donatrack.frontend.donaciones.services.Candidatos;
@@ -10,6 +11,7 @@ import ar.utn.donatrack.frontend.donaciones.services.Pagina;
 import ar.utn.donatrack.frontend.donaciones.services.Necesidades;
 import ar.utn.donatrack.frontend.donaciones.services.Transiciones;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -146,22 +148,32 @@ public class AdminDonacionesController {
     public String dividir(@PathVariable UUID id, @RequestParam Map<String, String> parametros,
                           RedirectAttributes flash) {
         String volver = LISTADO + "/" + id;
-        Map<UUID, Integer> cantidades = new LinkedHashMap<>();
+        // Entrega 7: de kilos y litros se separan decimales (2,25 kg). Que lo que va en
+        // unidades se separe entero lo controla el servicio, que conoce la unidad de cada bien.
+        Map<UUID, BigDecimal> cantidades = new LinkedHashMap<>();
         for (Map.Entry<String, String> par : parametros.entrySet()) {
             if (!par.getKey().startsWith("cantidad_") || Administracion.vacio(par.getValue())) {
                 continue;
             }
+            UUID idBien;
             try {
-                UUID idBien = UUID.fromString(par.getKey().substring("cantidad_".length()));
-                int cantidad = Integer.parseInt(par.getValue().strip());
-                if (cantidad < 0) {
-                    return error(flash, "Las cantidades no pueden ser negativas.", volver + "#dividir");
-                }
-                if (cantidad > 0) {
-                    cantidades.put(idBien, cantidad);
-                }
+                idBien = UUID.fromString(par.getKey().substring("cantidad_".length()));
             } catch (IllegalArgumentException e) {
-                return error(flash, "Revisá las cantidades: tienen que ser números enteros.", volver + "#dividir");
+                continue;
+            }
+            BigDecimal cantidad = Cantidades.leer(par.getValue());
+            if (cantidad == null) {
+                return error(flash, "Revisá las cantidades: tienen que ser números.", volver + "#dividir");
+            }
+            if (cantidad.signum() < 0) {
+                return error(flash, "Las cantidades no pueden ser negativas.", volver + "#dividir");
+            }
+            if (cantidad.stripTrailingZeros().scale() > Cantidades.DECIMALES) {
+                return error(flash, "Las cantidades admiten hasta " + Cantidades.DECIMALES + " decimales.",
+                        volver + "#dividir");
+            }
+            if (cantidad.signum() > 0) {
+                cantidades.put(idBien, cantidad);
             }
         }
         if (cantidades.isEmpty()) {
@@ -306,7 +318,7 @@ public class AdminDonacionesController {
                             @RequestParam String subcategoria,
                             @RequestParam(required = false) String subcategoriaOtra,
                             @RequestParam(required = false) String detalle,
-                            @RequestParam int cantidad,
+                            @RequestParam String cantidad,
                             @RequestParam String unidad,
                             @RequestParam(required = false) String esNuevo,
                             @RequestParam(required = false) String fechaVencimiento,
@@ -327,7 +339,7 @@ public class AdminDonacionesController {
                         + ". Registrala primero en Donantes.", volver);
             }
             api.crearDonacion(FormularioDonacion.cuerpo(idDonante, descripcion, subcategoria, subcategoriaOtra,
-                    detalle, cantidad, unidad, esNuevo, fechaVencimiento, foto));
+                    detalle, Cantidades.leer(cantidad), unidad, esNuevo, fechaVencimiento, foto));
         } catch (ApiException e) {
             return error(flash, e.getMessage(), volver);
         }

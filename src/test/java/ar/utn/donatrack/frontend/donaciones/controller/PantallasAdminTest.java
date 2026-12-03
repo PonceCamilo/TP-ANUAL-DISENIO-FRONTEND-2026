@@ -190,6 +190,64 @@ class PantallasAdminTest {
         }
 
         @Test
+        @DisplayName("Entrega 7: 4,5 kg de un solo alimento se pueden repartir de a 0,01, con teclado decimal")
+        void detalleConDivisionDecimal() throws Exception {
+            Map<String, Object> donacion = new java.util.HashMap<>(api.donacion);
+            Map<String, Object> arroz = new java.util.HashMap<>();
+            arroz.put("id", "b1");
+            arroz.put("descripcion", "Arroz");
+            arroz.put("cantidad", 4.5);
+            arroz.put("unidad", "kg");
+            arroz.put("esNuevo", null);
+            arroz.put("fechaVencimiento", "2027-01-01");
+            donacion.put("bienes", List.of(arroz));
+            api.donacion = donacion;
+
+            mvc.perform(comoAdmin("/admin/donaciones/" + donacion.get("id")))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("4,5 kg")))
+                    .andExpect(content().string(containsString("(hay 4,5 kg)")))
+                    .andExpect(content().string(containsString("max=\"4.5\" value=\"0\" step=\"0.01\"")))
+                    .andExpect(content().string(containsString("inputmode=\"decimal\"")));
+        }
+
+        @Test
+        @DisplayName("Entrega 7: una sola campera no se puede repartir")
+        void unaSolaUnidadNoSeReparte() throws Exception {
+            Map<String, Object> donacion = new java.util.HashMap<>(api.donacion);
+            Map<String, Object> campera = new java.util.HashMap<>();
+            campera.put("id", "b1");
+            campera.put("descripcion", "Campera");
+            campera.put("cantidad", 1);
+            campera.put("unidad", "unidades");
+            campera.put("esNuevo", true);
+            campera.put("fechaVencimiento", null);
+            donacion.put("bienes", List.of(campera));
+            api.donacion = donacion;
+
+            mvc.perform(comoAdmin("/admin/donaciones/" + donacion.get("id")))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(not(containsString("Repartir entre varias entidades"))));
+        }
+
+        @Test
+        @DisplayName("Entrega 7: a la candidata le faltan 10,25 litros (con coma decimal)")
+        void candidatosConDecimales() throws Exception {
+            Map<String, Object> hogar = Map.of("id", UUID.randomUUID().toString(), "razonSocial", "Hogar Belén",
+                    "campanias", List.of(Map.of("necesidades", List.of(Map.of("nombre", "Leche", "subcategoria", "Abrigo",
+                            "cantidadObjetivo", 12.5, "cantidadRecibida", 2.25, "unidad", "litros", "satisfecha", false)))));
+            api.candidatos = Map.of(
+                    "rankings", List.of(Map.of("algoritmo", "COMPATIBILIDAD_SEMANTICA", "entidades", List.of(hogar))),
+                    "coincidencias", List.of(hogar));
+            api.entidad = hogar;
+
+            mvc.perform(comoAdmin("/admin/donaciones/" + api.donacion.get("id") + "/candidatos"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("le faltan <span>10,25 litros</span>")))
+                    .andExpect(content().string(containsString("(recibió 2,25 de 12,5)")));
+        }
+
+        @Test
         @DisplayName("Bandeja de por asignar")
         void porAsignar() throws Exception {
             String id = UUID.randomUUID().toString();

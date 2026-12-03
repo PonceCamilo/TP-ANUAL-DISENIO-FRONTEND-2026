@@ -1,7 +1,9 @@
 package ar.utn.donatrack.frontend.donaciones.controller;
 
+import ar.utn.donatrack.frontend.comun.util.Cantidades;
 import ar.utn.donatrack.frontend.donaciones.services.Categorias;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -20,6 +22,10 @@ import java.util.UUID;
  * medicamentos la fecha de vencimiento, la higiene ninguno y el resto si es nuevo o
  * usado. Lo que no corresponde se ignora aunque venga en el formulario (por
  * ejemplo, una fecha puesta antes de cambiar de Alimentos a Muebles).
+ *
+ * La cantidad llega como texto, con coma o punto ("4,5" o "4.5"): en kilos y litros
+ * admite hasta 2 decimales, en unidades va entera (ver Cantidades), igual que en el
+ * servicio.
  */
 final class FormularioDonacion {
 
@@ -29,7 +35,7 @@ final class FormularioDonacion {
 
     /** El cuerpo de una donación de un solo bien (la que carga la administración). */
     static Map<String, Object> cuerpo(UUID idDonante, String descripcion, String subcategoria, String subcategoriaOtra,
-                                      String detalle, int cantidad, String unidad, String esNuevo,
+                                      String detalle, BigDecimal cantidad, String unidad, String esNuevo,
                                       String fechaVencimiento, String foto) {
         Map<String, Object> cuerpo = new LinkedHashMap<>();
         cuerpo.put("idDonante", idDonante);
@@ -44,7 +50,7 @@ final class FormularioDonacion {
         List<Map<String, Object>> bienes = new ArrayList<>();
         for (CargaDeDonacion.Bien item : carga.getBienes()) {
             bienes.add(bien(item.getSubcategoria(), item.getSubcategoriaOtra(), item.getDetalle(),
-                    Integer.parseInt(item.getCantidad().trim()), item.getUnidad(),
+                    Cantidades.leer(item.getCantidad()), item.getUnidad(),
                     item.getEsNuevo(), item.getFechaVencimiento(), item.getFoto()));
         }
         Map<String, Object> cuerpo = new LinkedHashMap<>();
@@ -83,12 +89,12 @@ final class FormularioDonacion {
      * @return el mensaje para mostrar, o null si se puede enviar
      */
     static String validarUnico(String descripcion, String subcategoria, String subcategoriaOtra, String detalle,
-                               int cantidad, String unidad, String esNuevo, String fechaVencimiento, String foto) {
+                               String cantidad, String unidad, String esNuevo, String fechaVencimiento, String foto) {
         CargaDeDonacion.Bien bien = new CargaDeDonacion.Bien();
         bien.setSubcategoria(subcategoria);
         bien.setSubcategoriaOtra(subcategoriaOtra);
         bien.setDetalle(detalle);
-        bien.setCantidad(String.valueOf(cantidad));
+        bien.setCantidad(cantidad);
         bien.setUnidad(unidad);
         bien.setEsNuevo(esNuevo);
         bien.setFechaVencimiento(fechaVencimiento);
@@ -120,15 +126,16 @@ final class FormularioDonacion {
             return donde + "«" + bien.getSubcategoriaOtra().trim() + "» es de " + categoria.nombre()
                     + ": elegí ese tipo en lugar de Otro.";
         }
-        if (bien.getCantidad() == null || !bien.getCantidad().trim().matches("[1-9]\\d*")) {
-            return donde + "la cantidad tiene que ser un número mayor a cero.";
-        }
         if (bien.getUnidad() == null || !Categorias.UNIDADES_DEL_SISTEMA.containsKey(bien.getUnidad())) {
             return donde + "elegí la unidad.";
         }
         String unidadIncoherente = errorDeUnidad(bien.getSubcategoria(), bien.getSubcategoriaOtra(), bien.getUnidad());
         if (unidadIncoherente != null) {
             return donde + unidadIncoherente.substring(0, 1).toLowerCase() + unidadIncoherente.substring(1);
+        }
+        String errorDeCantidad = Cantidades.error(bien.getCantidad(), bien.getUnidad());
+        if (errorDeCantidad != null) {
+            return donde + errorDeCantidad;
         }
         String errorDelDatoPropio = switch (categoria.tipoDeBien()) {
             case Categorias.PERECIBLE -> errorDeVencimiento(bien.getFechaVencimiento());
@@ -179,7 +186,7 @@ final class FormularioDonacion {
 
     /** El bien con el dato propio de su categoría y ningún otro. */
     private static Map<String, Object> bien(String subcategoria, String subcategoriaOtra, String detalle,
-                                            int cantidad, String unidad, String esNuevo,
+                                            BigDecimal cantidad, String unidad, String esNuevo,
                                             String fechaVencimiento, String foto) {
         String tipo = tipoElegido(subcategoria, subcategoriaOtra);
         Map<String, Object> bien = new LinkedHashMap<>();

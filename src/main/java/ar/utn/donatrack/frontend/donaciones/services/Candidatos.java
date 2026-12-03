@@ -1,7 +1,9 @@
 package ar.utn.donatrack.frontend.donaciones.services;
 
+import ar.utn.donatrack.frontend.comun.util.Cantidades;
 import ar.utn.donatrack.frontend.comun.util.Mapas;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -130,25 +132,14 @@ public final class Candidatos {
                 Map<String, Object> fila = new LinkedHashMap<>();
                 fila.put("nombre", Mapas.texto(necesidad, "nombre"));
                 fila.put("unidad", Mapas.texto(necesidad, "unidad"));
-                int objetivo = entero(necesidad.get("cantidadObjetivo"));
-                int recibida = entero(necesidad.get("cantidadRecibida"));
+                BigDecimal objetivo = Cantidades.numero(necesidad.get("cantidadObjetivo"));
+                BigDecimal recibida = Cantidades.numero(necesidad.get("cantidadRecibida"));
                 fila.put("objetivo", objetivo);
                 fila.put("recibida", recibida);
-                fila.put("falta", Math.max(0, objetivo - recibida));
+                fila.put("falta", objetivo.subtract(recibida).max(BigDecimal.ZERO));
                 necesidades.add(fila);
             }
         }
         return necesidades;
-    }
-
-    private static int entero(Object valor) {
-        if (valor instanceof Number n) {
-            return n.intValue();
-        }
-        try {
-            return valor == null ? 0 : Integer.parseInt(valor.toString());
-        } catch (NumberFormatException e) {
-            return 0;
-        }
     }
 }

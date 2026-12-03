@@ -1,7 +1,10 @@
 package ar.utn.donatrack.frontend.donaciones.services;
 
+import ar.utn.donatrack.frontend.comun.util.Cantidades;
 import ar.utn.donatrack.frontend.comun.util.Mapas;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -11,6 +14,10 @@ import java.util.Map;
  * Entrega 6: las necesidades de una entidad (de todas sus campañas) listas para
  * mostrar a la administración: con la unidad, cuánto recibió, cuánto falta y el
  * porcentaje de avance.
+ *
+ * Entrega 7: las cantidades pueden tener decimales (12,5 litros), así que se
+ * calculan con BigDecimal; el porcentaje se redondea para abajo, para no mostrar
+ * 100 % a una necesidad a la que todavía le falta algo.
  */
 public final class Necesidades {
 
@@ -28,8 +35,8 @@ public final class Necesidades {
 
     public static Map<String, Object> fila(Map<String, Object> entidad, Map<String, Object> campania,
                                     Map<String, Object> necesidad) {
-        int objetivo = entero(necesidad.get("cantidadObjetivo"));
-        int recibida = entero(necesidad.get("cantidadRecibida"));
+        BigDecimal objetivo = Cantidades.numero(necesidad.get("cantidadObjetivo"));
+        BigDecimal recibida = Cantidades.numero(necesidad.get("cantidadRecibida"));
         String unidad = Mapas.texto(necesidad, "unidad");
         Map<String, Object> fila = new LinkedHashMap<>();
         fila.put("idEntidad", Mapas.texto(entidad, "id"));
@@ -42,20 +49,18 @@ public final class Necesidades {
         fila.put("unidad", unidad.isBlank() ? "unidades" : unidad);
         fila.put("objetivo", objetivo);
         fila.put("recibida", recibida);
-        fila.put("falta", Math.max(0, objetivo - recibida));
-        fila.put("porcentaje", objetivo <= 0 ? 100 : Math.min(100, recibida * 100 / objetivo));
+        fila.put("falta", objetivo.subtract(recibida).max(BigDecimal.ZERO));
+        fila.put("porcentaje", porcentaje(recibida, objetivo));
         fila.put("satisfecha", Boolean.TRUE.equals(necesidad.get("satisfecha")));
         return fila;
     }
 
-    private static int entero(Object valor) {
-        if (valor instanceof Number n) {
-            return n.intValue();
+    /** Cuánto se cubrió, de 0 a 100, redondeado para abajo. Sin objetivo, se toma como cubierta. */
+    public static int porcentaje(BigDecimal recibida, BigDecimal objetivo) {
+        if (objetivo.signum() <= 0) {
+            return 100;
         }
-        try {
-            return valor == null ? 0 : Integer.parseInt(valor.toString());
-        } catch (NumberFormatException e) {
-            return 0;
-        }
+        int calculado = recibida.multiply(BigDecimal.valueOf(100)).divide(objetivo, 0, RoundingMode.DOWN).intValue();
+        return Math.max(0, Math.min(100, calculado));
     }
 }

@@ -44,7 +44,7 @@
         <ul class="lista">
           <li th:each="b : ${donacion.bienes}">
             <p class="item-titulo" th:text="${b.descripcion}">Campera</p>
-            <p class="suave chico" style="margin:0" th:text="${b.cantidad} + ' ' + ${b.unidad} + (${b.esNuevo} ? ' · nuevo' : ' · usado')">3 unidades</p>
+            <p class="suave chico" style="margin:0" th:text="${@etiquetas.cantidad(b.cantidad)} + ' ' + ${b.unidad} + (${b.esNuevo == null} ? '' : (${b.esNuevo} ? ' · nuevo' : ' · usado'))">3 unidades</p>
           </li>
         </ul>
         <p class="chico suave" style="margin-top: var(--s-3)" th:if="${donacion.proveedorLogistica != null}">

@@ -4,6 +4,7 @@ import ar.utn.donatrack.frontend.comun.clientes.ApiClient;
 import ar.utn.donatrack.frontend.comun.config.FrontendProperties;
 import ar.utn.donatrack.frontend.comun.util.Mapas;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -99,7 +100,7 @@ public class DonacionesApi {
      * repartirla entre varias entidades. cantidades: id de bien → cuánto pasa a la nueva.
      * Devuelve la donación nueva.
      */
-    public Map<String, Object> dividir(UUID donacionId, Map<UUID, Integer> cantidades) {
+    public Map<String, Object> dividir(UUID donacionId, Map<UUID, BigDecimal> cantidades) {
         return api.crear(donaciones + "/donaciones/" + donacionId + "/division", Map.of("cantidades", cantidades));
     }
 
