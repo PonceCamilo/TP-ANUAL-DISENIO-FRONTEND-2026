@@ -111,6 +111,7 @@ main:focus { outline: none; }
 .grilla { display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
 .grilla-2 { display: grid; gap: var(--s-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: start; }
 .pila { display: flex; flex-direction: column; gap: var(--s-4); }
+.ficha-entidad { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); overflow-wrap: anywhere; }
 .fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
 .fila-entre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .espaciado { justify-content: space-between; }
