@@ -19,8 +19,16 @@
     clearTimeout(temporizador);
     if (capa) { capa.classList.remove('visible'); capa.removeAttribute('aria-busy'); }
   }
-  // al volver con "atrás" el navegador restaura la página: apagamos el spinner
-  window.addEventListener('pageshow', ocultarCarga);
+  // Al restaurar una página, también recuperamos los botones de envío.
+  window.addEventListener('pageshow', function () {
+    ocultarCarga();
+    document.querySelectorAll('form[data-carga] button[type="submit"][data-texto]').forEach(function (boton) {
+      boton.textContent = boton.dataset.texto;
+      boton.disabled = false;
+      boton.removeAttribute('aria-busy');
+      delete boton.dataset.texto;
+    });
+  });
 
   // ---- formularios: evitar doble envío y mostrar progreso ---------------------------
   document.querySelectorAll('form[data-carga]').forEach(function (form) {

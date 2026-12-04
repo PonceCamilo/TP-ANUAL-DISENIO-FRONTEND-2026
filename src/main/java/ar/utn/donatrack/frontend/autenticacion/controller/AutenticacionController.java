@@ -52,6 +52,12 @@ public class AutenticacionController {
         return ingresarConRol(email, password, rolPublico, "/login?rol=" + rolPublico, sesion, flash);
     }
 
+    /** La entrada al área también puede quedar guardada como destino tras el login. */
+    @GetMapping({"/admin", "/admin/"})
+    public String administracion() {
+        return "redirect:/admin/panel";
+    }
+
     @GetMapping("/admin/ingreso")
     public String loginAdministracion(HttpSession sesion, Model model) {
         return loginInterno("Administración", "/admin/ingreso", sesion, model);
