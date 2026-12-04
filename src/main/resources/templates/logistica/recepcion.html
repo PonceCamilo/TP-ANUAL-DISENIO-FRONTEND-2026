@@ -39,8 +39,11 @@
       <p th:if="${entrega['rutaId'] != null}">
         <a class="btn btn-secundario" th:href="@{/tracking/ruta/{id}(id=${entrega['rutaId']})}" data-carga>Ver en el mapa</a>
       </p>
+      <p th:if="${seguimientoExterno != null and !#strings.isEmpty(seguimientoExterno)}">
+        <a class="btn btn-secundario" th:href="@{/tracking/envio/{id}(id=${seguimientoExterno},donacion=${donacion})}" data-carga>Ver en el mapa</a>
+      </p>
       <p th:if="${entrega['fechaEntrega'] != null}" class="suave"
-         th:text="|Recibida ${#strings.replace(#strings.substring(entrega['fechaEntrega'], 0, 16), 'T', ' ')}|">Fecha</p>
+         th:text="|Recibida ${@etiquetas.hora(entrega['fechaEntrega'])}|">Fecha</p>
       <ul th:if="${entrega['fotosComprobante'] != null and !entrega['fotosComprobante'].isEmpty()}" aria-label="Fotos de la recepción"
           style="display:flex; flex-wrap:wrap; gap: var(--s-3); list-style:none; padding:0; margin: var(--s-3) 0 0">
         <li th:each="foto, i : ${entrega['fotosComprobante']}">
@@ -53,7 +56,7 @@
 
       <form th:if="${entrega['estado'] == 'EN_TRASLADO'}" method="post" class="formulario tarjeta seccion" th:action="@{/recepcion}" data-carga>
         <input type="hidden" name="donacion" th:value="${entrega['idDonacion']}">
-        <input type="hidden" name="entrega" th:value="${entrega['id']}">
+        <input type="hidden" name="entrega" th:unless="${externo}" th:value="${entrega['id']}">
         <div class="campo">
           <label for="fotos">Fotos de lo que recibieron <span class="requerido" aria-hidden="true">*</span></label>
           <textarea id="fotos" name="fotos" required rows="3" aria-describedby="fotos-ayuda"

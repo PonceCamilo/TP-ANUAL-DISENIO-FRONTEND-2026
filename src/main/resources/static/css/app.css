@@ -164,6 +164,9 @@ main:focus { outline: none; }
 
 /* ---------- etiquetas de estado: ícono + texto, no depende del color ---------- */
 .estado { display: inline-flex; align-items: center; gap: var(--s-1); padding: 5px 12px; border-radius: var(--r-pill); font-size: var(--t-sm); font-weight: 700; }
+.estado[hidden] { display: none !important; }
+.acciones-ruta { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3); }
+.acciones-ruta form { margin: 0; }
 .estado .ic { width: 1em; height: 1em; }
 .estado-ok { background: var(--c-ok-tinte); color: var(--c-ok); }
 .estado-warn { background: var(--c-aviso-tinte); color: var(--c-aviso); }
@@ -465,7 +468,8 @@ details.demo summary { cursor: pointer; color: var(--c-texto-suave); min-height:
   .nav-principal { display: block; flex: none; }
   .menu-cuenta { margin-left: 0; }
   .usuario-nombre { display: none; }
-  .acciones-ruta { display: flex; flex-direction: column; gap: var(--s-3); }
+  .acciones-ruta { display: flex; flex-direction: column; align-items: stretch; gap: var(--s-3); }
+  .acciones-ruta > form { width: 100%; }
   .acciones-ruta .btn { width: 100%; }
   .portada { padding: var(--s-5) var(--s-4) var(--s-4); }
   .hero { grid-template-columns: 1fr; padding-top: var(--s-4); }

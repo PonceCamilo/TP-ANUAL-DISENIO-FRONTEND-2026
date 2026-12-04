@@ -23,6 +23,7 @@ import ar.utn.donatrack.frontend.autenticacion.services.AuthClient;
 import ar.utn.donatrack.frontend.comun.seguridad.SesionUsuario;
 import ar.utn.donatrack.frontend.donaciones.services.DonacionesApi;
 import ar.utn.donatrack.frontend.logistica.services.LogisticaApi;
+import ar.utn.donatrack.frontend.logistica.services.LogisticaExternaApi;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,7 +47,7 @@ class PantallasInternasLogisticaTest {
                 new FlotaController(api, authClient),
                 new RevisionEntregasController(api, donaciones),
                 new MiRutaController(api),
-                new RecepcionController(api),
+                new RecepcionController(api, donaciones, mock(LogisticaExternaApi.class)),
                 new ReplanificacionController(api)).build();
     }
 

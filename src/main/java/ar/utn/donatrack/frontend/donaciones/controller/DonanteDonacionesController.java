@@ -139,9 +139,17 @@ public class DonanteDonacionesController {
         // Entrega 6 (requisito 9): lista para salir o en camino, se puede seguir en el mapa.
         String estado = Mapas.texto(donacion, "estado");
         if ("LISTA_PARA_ENTREGAR".equals(estado) || "EN_TRASLADO".equals(estado)) {
-            // Donaciones guarda la ruta cuando el camión sale; antes de eso se le pregunta a Logística.
-            String ruta = Mapas.texto(donacion, "idRutaLogistica");
-            model.addAttribute("rutaId", ruta.isBlank() ? rutaDe(id) : ruta);
+            if ("EXTERNA".equals(Mapas.texto(donacion, "proveedorLogistica"))) {
+                // El id de ruta que guardó Donaciones lo inventa el broker: Logística no tiene esa ruta.
+                String seguimiento = Mapas.texto(donacion, "idSeguimientoLogistica");
+                if (!seguimiento.isBlank()) {
+                    model.addAttribute("seguimientoExterno", seguimiento);
+                }
+            } else {
+                // Donaciones guarda la ruta cuando el camión sale; antes de eso se le pregunta a Logística.
+                String ruta = Mapas.texto(donacion, "idRutaLogistica");
+                model.addAttribute("rutaId", ruta.isBlank() ? rutaDe(id) : ruta);
+            }
         }
         return "donaciones/donante/detalle";
     }

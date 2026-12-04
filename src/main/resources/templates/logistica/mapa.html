@@ -12,21 +12,29 @@
       <div>
         <span id="estado-ruta" class="estado estado-info" th:if="${ruta['estado'] != null}"
               th:text="${ruta['estado'] == 'PLANIFICADA' ? 'Planificada, sin iniciar' : (ruta['estado'] == 'INICIADA' ? 'En curso' : (ruta['estado'] == 'FINALIZADA' ? 'Finalizada' : ruta['estado']))}">En curso</span>
-        <!-- Entrega 7: aparece cuando Logística está empujando los cambios por gRPC. -->
-        <span id="en-vivo" class="estado estado-ok" hidden>En vivo</span>
+        <!-- Entrega 7: aparece solo cuando la flota propia está empujando los cambios por gRPC. -->
+        <span id="en-vivo" class="estado estado-ok" hidden th:unless="${externo}">En vivo</span>
       </div>
     </div>
 
     <p id="ultima" class="suave" aria-live="polite" th:if="${camion != null and camion['latitud'] != null}">
-      Última actualización: <span th:text="${#strings.replace(#strings.substring(camion['ubicacionActualizadaEn'], 0, 16), 'T', ' ')}">hora</span>
+      <span th:text="${externo} ? 'Posición informada' : 'Última actualización'">Última actualización</span>:
+      <span th:text="${@etiquetas.hora(camion['ubicacionActualizadaEn'])}">hora</span>
     </p>
+    <p class="suave chico" th:if="${externo and camion != null and camion['latitud'] != null}">Logística externa avisó esta ubicación al salir y no manda posiciones nuevas. Por eso la hora no cambia.</p>
     <p id="ultima" class="suave" aria-live="polite" th:if="${camion == null or camion['latitud'] == null}">El camión todavía no informó su posición.</p>
     <p id="avance" class="suave chico" hidden></p>
 
     <div class="grilla-2">
       <div id="mapa" style="height: 420px; border-radius: var(--r-md); border: 1px solid var(--c-linea);"
-           th:attr="data-lat=${camion != null ? camion['latitud'] : ''}, data-lng=${camion != null ? camion['longitud'] : ''}, data-patente=${camion != null ? camion['patente'] : ''}, data-seguir=${ruta['estado'] == 'INICIADA' or ruta['estado'] == 'PLANIFICADA'}, data-posicion=@{/tracking/ruta/{id}/posicion(id=${ruta['id']},donacion=${donacion})}, data-en-vivo=@{/tracking/ruta/{id}/en-vivo(id=${ruta['id']},donacion=${donacion})}"></div>
-      <section aria-labelledby="t-paradas">
+           th:data-lat="${camion != null ? camion['latitud'] : ''}"
+           th:data-lng="${camion != null ? camion['longitud'] : ''}"
+           th:data-patente="${camion != null ? camion['patente'] : ''}"
+           th:data-seguir="${ruta['estado'] == 'INICIADA' or ruta['estado'] == 'PLANIFICADA'}"
+           th:data-rotulo="${externo} ? 'Posición informada' : 'Última actualización'"
+           th:data-posicion="${externo == true} ? @{/tracking/envio/{id}/posicion(id=${ruta['id']},donacion=${donacion})} : @{/tracking/ruta/{id}/posicion(id=${ruta['id']},donacion=${donacion})}"
+           th:data-en-vivo="${externo == true} ? null : @{/tracking/ruta/{id}/en-vivo(id=${ruta['id']},donacion=${donacion})}"></div>
+      <section th:unless="${externo}" aria-labelledby="t-paradas">
         <h2 id="t-paradas" style="font-size: var(--t-lg)">Paradas</h2>
         <ol class="lista" th:if="${ruta['paradas'] != null}">
           <li class="item" th:each="p : ${ruta['paradas']}">
@@ -41,6 +49,7 @@
           </li>
         </ol>
       </section>
+      <p class="suave" th:if="${externo}">Logística externa no informa paradas. Solo se muestra la última ubicación que avisó.</p>
     </div>
   </div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -97,7 +106,7 @@
         }
         poner(p.latitud, p.longitud, p.patente);
         if (p.actualizada) {
-          avisar('Última actualización: ' + p.actualizada);
+          avisar((caja.dataset.rotulo || 'Última actualización') + ': ' + p.actualizada);
         }
       }
 
@@ -105,6 +114,11 @@
         poner(lat, lng, caja.dataset.patente);
       }
       if (caja.dataset.seguir !== 'true') {
+        return;
+      }
+      // El envío externo no tiene canal en vivo: se pregunta el punto guardado.
+      if (!caja.dataset.enVivo) {
+        consultarCada15Segundos();
         return;
       }
 
@@ -153,12 +167,16 @@
 
       function dejarElVivo() {
         flujo.close();
-        indicador.hidden = true;
+        if (indicador) {
+          indicador.hidden = true;
+        }
       }
 
       flujo.addEventListener('open', function () {
         fallasSeguidas = 0;
-        indicador.hidden = false;
+        if (indicador) {
+          indicador.hidden = false;
+        }
       });
       flujo.addEventListener('posicion', function (e) {
         mostrar(JSON.parse(e.data));
@@ -185,7 +203,9 @@
       flujo.onerror = function () {
         // EventSource se reconecta solo (por ejemplo, cuando Logística renueva el flujo a
         // los 55 minutos). Si no logra conectarse tres veces seguidas, se vuelve a consultar.
-        indicador.hidden = true;
+        if (indicador) {
+          indicador.hidden = true;
+        }
         fallasSeguidas++;
         if (flujo.readyState === EventSource.CLOSED || fallasSeguidas >= 3) {
           dejarElVivo();

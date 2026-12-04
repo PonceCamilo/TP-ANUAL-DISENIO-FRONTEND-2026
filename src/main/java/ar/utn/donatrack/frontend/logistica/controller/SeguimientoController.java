@@ -3,6 +3,7 @@ package ar.utn.donatrack.frontend.logistica.controller;
 import ar.utn.donatrack.frontend.comun.exceptions.ApiException;
 import ar.utn.donatrack.frontend.comun.exceptions.SesionVencidaException;
 import ar.utn.donatrack.frontend.comun.seguridad.SesionUsuario;
+import ar.utn.donatrack.frontend.comun.util.Etiquetas;
 import ar.utn.donatrack.frontend.comun.util.Mapas;
 import ar.utn.donatrack.frontend.donaciones.services.DonacionesApi;
 import ar.utn.donatrack.frontend.logistica.grpc.ActualizacionRuta;
@@ -91,6 +92,7 @@ public class SeguimientoController {
         model.addAttribute("ruta", ruta);
         model.addAttribute("camion", camionDe(ruta));
         model.addAttribute("donacion", donacion);
+        model.addAttribute("externo", false);
         return "logistica/mapa";
     }
 
@@ -117,7 +119,7 @@ public class SeguimientoController {
         cuerpo.put("patente", camion == null ? null : camion.get("patente"));
         cuerpo.put("latitud", camion == null ? null : camion.get("latitud"));
         cuerpo.put("longitud", camion == null ? null : camion.get("longitud"));
-        cuerpo.put("actualizada", camion == null ? null : hora(camion.get("ubicacionActualizadaEn")));
+        cuerpo.put("actualizada", camion == null ? null : Etiquetas.fechaHora(camion.get("ubicacionActualizadaEn")));
         return ResponseEntity.ok(cuerpo);
     }
 
@@ -237,7 +239,7 @@ public class SeguimientoController {
         boolean conPosicion = actualizacion.hasPosicion();
         cuerpo.put("latitud", conPosicion ? actualizacion.getPosicion().getLatitud() : null);
         cuerpo.put("longitud", conPosicion ? actualizacion.getPosicion().getLongitud() : null);
-        cuerpo.put("actualizada", conPosicion ? hora(actualizacion.getPosicion().getActualizadaEn()) : null);
+        cuerpo.put("actualizada", conPosicion ? Etiquetas.fechaHora(actualizacion.getPosicion().getActualizadaEn()) : null);
         cuerpo.put("entregasTotal", actualizacion.getEntregasTotal());
         cuerpo.put("entregasEntregadas", actualizacion.getEntregasEntregadas());
         cuerpo.put("entregasNoRecibidas", actualizacion.getEntregasNoRecibidas());
@@ -274,14 +276,4 @@ public class SeguimientoController {
         return api.camion(UUID.fromString(String.valueOf(camionId)));
     }
 
-    private static String hora(Object valor) {
-        if (valor == null) {
-            return null;
-        }
-        String texto = String.valueOf(valor);
-        if (texto.length() >= 16) {
-            return texto.substring(0, 16).replace('T', ' ');
-        }
-        return texto;
-    }
 }
