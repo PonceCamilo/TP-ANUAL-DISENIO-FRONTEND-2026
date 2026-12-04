@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 /** Pantallas de la entidad que vienen de servicio-donaciones: campañas, necesidades, donaciones a recibir y registro. */
@@ -132,7 +133,10 @@ public class EntidadDonacionesController {
     }
 
     @GetMapping("/recepciones")
-    public String recepciones(@RequestParam(defaultValue = "") String estado, HttpSession sesion, Model model) {
+    public String recepciones(@RequestParam(defaultValue = "") String estado, HttpSession sesion,
+                              HttpServletResponse respuesta, Model model) {
+        // Después de confirmar, el navegador no tiene que mostrar la lista que tenía en caché.
+        respuesta.setHeader("Cache-Control", "no-store");
         UUID id = entidadId(sesion);
         if (id == null) {
             return "redirect:/entidad/registro";

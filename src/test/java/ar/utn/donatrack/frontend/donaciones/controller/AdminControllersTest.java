@@ -429,13 +429,13 @@ class AdminControllersTest {
             api.donanteEncontrado = UUID.randomUUID();
 
             controller.registrar(api.donanteEncontrado, "Camperas", "Abrigo", null, null, "2,5",
-                    "unidades", "true", null, null, flash);
+                    "unidades", "true", null, null, null, null, flash);
 
             assertThat(api.cuerpoEnviado).isNull();
             assertThat((String) toast()).startsWith("La cantidad va sin decimales");
 
             controller.registrar(api.donanteEncontrado, "Arroz", "Alimentos", null, null, "4,5",
-                    "kg", null, LocalDate.now().plusMonths(6).toString(), null, flash);
+                    "kg", null, LocalDate.now().plusMonths(6).toString(), null, null, null, flash);
 
             @SuppressWarnings("unchecked")
             List<Map<String, Object>> bienes = (List<Map<String, Object>>) api.cuerpoEnviado.get("bienes");

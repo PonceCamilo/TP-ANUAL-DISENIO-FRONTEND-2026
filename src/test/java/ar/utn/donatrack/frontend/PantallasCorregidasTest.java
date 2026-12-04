@@ -213,7 +213,7 @@ class PantallasCorregidasTest {
     }
 
     @Test
-    @DisplayName("Entrega 7: con logística externa no se ofrece confirmar ni ver la entrega en Logística")
+    @DisplayName("Entrega 7: con logística externa se confirma y se ve el mapa del envío, no el de la flota")
     void recepcionesConLogisticaExterna() throws Exception {
         SesionUsuario entidad = sesion(SesionUsuario.ENTIDAD_BENEFICIARIA);
         UUID idEntidad = UUID.randomUUID();
@@ -226,8 +226,10 @@ class PantallasCorregidasTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Va con Logística externa")))
                 .andExpect(content().string(containsString("<code>EXT-7838BF20</code>")))
-                .andExpect(content().string(not(containsString("Confirmar recepción"))))
-                .andExpect(content().string(not(containsString("/recepcion?donacion="))));
+                .andExpect(content().string(containsString("Confirmar recepción")))
+                .andExpect(content().string(containsString("/recepcion?donacion=" + donacion)))
+                .andExpect(content().string(containsString("/tracking/envio/EXT-7838BF20")))
+                .andExpect(content().string(not(containsString("/tracking/ruta/"))));
     }
 
     @Test

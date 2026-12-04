@@ -27,7 +27,7 @@
         <li th:each="h : ${entrega['historial']}">
           <p class="item-titulo" th:text="${h['estado']}">Estado</p>
           <p class="suave chico" style="margin:0" th:if="${h['fechaHora'] != null}"
-             th:text="${#strings.replace(#strings.substring(h['fechaHora'], 0, 16), 'T', ' ')}">Fecha</p>
+             th:text="${@etiquetas.hora(h['fechaHora'])}">Fecha</p>
           <p class="chico" style="margin:0" th:if="${h['motivoFallo'] != null}" th:text="${h['motivoFallo']}">Motivo</p>
           <p class="chico" style="margin:0" th:if="${h['observacion'] != null}" th:text="${h['observacion']}">Nota</p>
         </li>

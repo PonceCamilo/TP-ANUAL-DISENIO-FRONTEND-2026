@@ -30,7 +30,7 @@
     <div th:if="${ruta != null}">
       <p>
         <strong th:text="${ruta['estado'] == 'PLANIFICADA' ? 'Planificada, sin iniciar' : (ruta['estado'] == 'INICIADA' ? 'En curso' : ruta['estado'])}">En curso</strong>
-        <span th:if="${ruta['fechaInicio'] != null}" th:text="| · salió ${#strings.replace(#strings.substring(ruta['fechaInicio'], 0, 16), 'T', ' ')}|"> · salió</span>
+        <span th:if="${ruta['fechaInicio'] != null}" th:text="| · salió ${@etiquetas.hora(ruta['fechaInicio'])}|"> · salió</span>
       </p>
       <div class="acciones-ruta">
         <a class="btn btn-secundario btn-grande" th:href="@{/tracking/ruta/{id}(id=${ruta['id']})}" data-carga>Ver en el mapa</a>

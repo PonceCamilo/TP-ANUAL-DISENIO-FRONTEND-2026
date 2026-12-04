@@ -5,6 +5,7 @@ import ar.utn.donatrack.frontend.comun.exceptions.SesionVencidaException;
 import ar.utn.donatrack.frontend.comun.seguridad.SesionUsuario;
 import ar.utn.donatrack.frontend.donaciones.services.DonacionesApi;
 import ar.utn.donatrack.frontend.logistica.services.LogisticaApi;
+import ar.utn.donatrack.frontend.logistica.services.LogisticaExternaApi;
 import ar.utn.donatrack.frontend.logistica.services.SeguimientoEnVivo;
 
 import java.time.Instant;
@@ -51,7 +52,7 @@ class RecepcionYSeguimientoTest {
 
     @BeforeEach
     void preparar() {
-        mvc = MockMvcBuilders.standaloneSetup(new RecepcionController(logistica),
+        mvc = MockMvcBuilders.standaloneSetup(new RecepcionController(logistica, donaciones, mock(LogisticaExternaApi.class)),
                 new SeguimientoController(logistica, donaciones, mock(SeguimientoEnVivo.class))).build();
     }
 
@@ -67,7 +68,7 @@ class RecepcionYSeguimientoTest {
         void confirmaConFotos() throws Exception {
             mvc.perform(post("/recepcion").param("donacion", donacion.toString()).param("entrega", entrega.toString())
                             .param("fotos", "https://fotos.example/1.jpg\r\n\r\n  https://fotos.example/2.jpg  "))
-                    .andExpect(redirectedUrl("/recepcion?donacion=" + donacion))
+                    .andExpect(redirectedUrl("/entidad/recepciones?confirmada=1"))
                     .andExpect(flash().attribute("toastTipo", "ok"));
             verify(logistica).confirmarEntrega(entrega, List.of("https://fotos.example/1.jpg", "https://fotos.example/2.jpg"));
         }

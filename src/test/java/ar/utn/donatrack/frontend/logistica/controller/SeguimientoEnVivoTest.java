@@ -101,7 +101,7 @@ class SeguimientoEnVivoTest {
 
         assertThat(cuerpo).contains("event:posicion");
         assertThat(cuerpo).contains("\"estado\":\"INICIADA\"", "\"latitud\":-34.6037", "\"patente\":\"AB123CD\"",
-                "\"actualizada\":\"2026-11-30 10:15\"", "\"entregasEntregadas\":1");
+                "\"actualizada\":\"2026-11-30 07:15\"", "\"entregasEntregadas\":1");
         assertThat(tokens).containsExactly("jwt-de-la-persona");
     }
 
