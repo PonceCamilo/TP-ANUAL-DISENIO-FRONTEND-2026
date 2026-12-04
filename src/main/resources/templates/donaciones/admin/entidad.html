@@ -13,8 +13,12 @@
           · <span th:text="${campanias.size() == 1} ? '1 campaña' : ${campanias.size()} + ' campañas'">2 campañas</span>
         </p>
       </div>
-      <a class="btn btn-secundario" th:href="@{/admin/entidades/necesidades}" data-carga>
-        <svg th:replace="~{comun/fragmentos/componentes :: ic('target')}"></svg>Necesidades de todas</a>
+      <div class="fila">
+        <a class="btn btn-sol" th:href="@{/admin/entidades/{id}/campanias/nueva(id=${entidad.id})}" data-carga>
+          <svg th:replace="~{comun/fragmentos/componentes :: ic('plus')}"></svg>Crear campaña</a>
+        <a class="btn btn-secundario" th:href="@{/admin/entidades/necesidades}" data-carga>
+          <svg th:replace="~{comun/fragmentos/componentes :: ic('target')}"></svg>Necesidades de todas</a>
+      </div>
     </div>
 
     <div class="grilla-2 seccion">
@@ -58,6 +62,8 @@
         <span class="suave chico" th:if="${c['fechaInicio'] != null}"
               th:text="'Del ' + ${c['fechaInicio']} + (${c['fechaFin'] != null} ? ' al ' + ${c['fechaFin']} : '')">Del 2026-06-01 al 2026-08-31</span>
       </div>
+      <a class="btn btn-sol" th:href="@{/admin/entidades/{e}/campanias/{c}/necesidades/nueva(e=${entidad.id}, c=${c.idCampania})}" data-carga>
+        <svg th:replace="~{comun/fragmentos/componentes :: ic('plus')}"></svg>Registrar necesidad</a>
       <div class="tabla-envoltorio" th:if="${!c.filas.isEmpty()}">
         <table class="tabla">
           <thead>
@@ -90,7 +96,7 @@
     </section>
 
     <th:block th:if="${campanias.isEmpty()}">
-      <div th:replace="~{comun/fragmentos/componentes :: vacio('target', 'Todavía no tiene campañas', 'Cuando la entidad cargue una campaña con sus necesidades, aparecen acá.', null, null)}"></div>
+      <div th:replace="~{comun/fragmentos/componentes :: vacio('target', 'Todavía no tiene campañas', 'Creá una campaña para registrar las necesidades de esta entidad.', null, null)}"></div>
     </th:block>
   </div>
 </main>

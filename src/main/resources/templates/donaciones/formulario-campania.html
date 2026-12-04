@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+    <form th:fragment="formulario(accion, volver)" class="formulario tarjeta" method="post" th:action="${accion}" data-carga data-recordar>
+      <div class="campo">
+        <label for="descripcionGeneral">¿De qué se trata? <span class="requerido" aria-hidden="true">*</span></label>
+        <textarea id="descripcionGeneral" name="descripcionGeneral" required maxlength="300" placeholder="Ej.: Campaña de abrigo para el invierno"></textarea>
+      </div>
+      <div class="grupo-2">
+        <div class="campo"><label for="fechaInicio">Empieza <span class="requerido" aria-hidden="true">*</span></label>
+          <input id="fechaInicio" name="fechaInicio" type="date" required></div>
+        <div class="campo"><label for="fechaFin">Termina <span class="requerido" aria-hidden="true">*</span></label>
+          <input id="fechaFin" name="fechaFin" type="date" required aria-describedby="fin-ayuda">
+          <p id="fin-ayuda" class="ayuda">Tiene que ser una fecha futura.</p></div>
+      </div>
+      <div class="fila">
+        <button class="btn btn-sol btn-grande btn-bloque" type="submit" data-cargando="Creando…">Crear campaña</button>
+        <a class="btn btn-secundario btn-grande btn-bloque" th:href="${volver}" data-carga>Cancelar</a>
+      </div>
+    </form>
+</body>
+</html>

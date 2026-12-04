@@ -68,6 +68,50 @@ class PantallasAdminTest {
         api.entidad = Map.of("id", UUID.randomUUID().toString(), "razonSocial", "Comedor Los Pibes");
     }
 
+    @Test
+    void registrarNecesidadDentroDeUnaCampania() throws Exception {
+        UUID entidadId = UUID.randomUUID();
+        UUID campaniaId = UUID.randomUUID();
+        api.entidad = Map.of("id", entidadId.toString(), "razonSocial", "Comedor",
+                "campanias", List.of(Map.of("idCampania", campaniaId.toString(), "descripcionGeneral", "Invierno")));
+        String ruta = "/admin/entidades/" + entidadId;
+        mvc.perform(comoAdmin(ruta)).andExpect(status().isOk())
+                .andExpect(content().string(containsString(ruta + "/campanias/" + campaniaId + "/necesidades/nueva")))
+                .andExpect(content().string(containsString("Registrar necesidad")));
+        mvc.perform(comoAdmin(ruta + "/campanias/" + campaniaId + "/necesidades/nueva"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"nombre\"")))
+                .andExpect(content().string(containsString("name=\"subcategoria\"")))
+                .andExpect(content().string(containsString("name=\"subcategoriaOtra\"")))
+                .andExpect(content().string(containsString("name=\"descripcion\"")))
+                .andExpect(content().string(containsString("name=\"cantidadObjetivo\"")))
+                .andExpect(content().string(containsString("name=\"unidad\"")))
+                .andExpect(content().string(containsString("name=\"tipo\"")))
+                .andExpect(content().string(containsString("name=\"periodo\"")))
+                .andExpect(content().string(containsString("name=\"_csrf\"")))
+                .andExpect(content().string(containsString("action=\"" + ruta + "/campanias/" + campaniaId + "/necesidades\"")));
+    }
+
+    @Test
+    void crearCampaniaDesdeEntidadSinCampanias() throws Exception {
+        UUID id = UUID.randomUUID();
+        api.entidad = Map.of("id", id.toString(), "razonSocial", "Comedor");
+        mvc.perform(comoAdmin("/admin/entidades/" + id)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Crear campaña")));
+        mvc.perform(comoAdmin("/admin/entidades/" + id + "/campanias/nueva"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"descripcionGeneral\"")))
+                .andExpect(content().string(containsString("name=\"fechaInicio\"")))
+                .andExpect(content().string(containsString("name=\"fechaFin\"")));
+    }
+
+    @Test
+    void formularioRechazaCampaniaDeOtraEntidad() throws Exception {
+        UUID id = UUID.randomUUID();
+        mvc.perform(comoAdmin("/admin/entidades/" + id + "/campanias/" + UUID.randomUUID() + "/necesidades/nueva"))
+                .andExpect(redirectedUrl("/admin/entidades/" + id));
+    }
+
     private MockHttpServletRequestBuilder comoAdmin(String ruta) {
         return get(ruta).sessionAttr(SesionUsuario.ATRIBUTO, admin);
     }
@@ -443,7 +487,7 @@ class PantallasAdminTest {
                             "latitud", -34.6, "longitud", -58.42),
                     "contactos", List.of(Map.of("tipo", "EMAIL", "valor", "contacto@comedor.org")),
                     "representantes", List.of(Map.of("nombre", "Ana", "apellido", "Pérez")),
-                    "campanias", List.of(Map.of("descripcionGeneral", "Invierno", "necesidades", List.of(
+                    "campanias", List.of(Map.of("idCampania", UUID.randomUUID().toString(), "descripcionGeneral", "Invierno", "necesidades", List.of(
                             Map.of("nombre", "Arroz", "subcategoria", "Alimentos", "cantidadObjetivo", 30,
                                     "cantidadRecibida", 10, "unidad", "kg", "satisfecha", false)))));
 

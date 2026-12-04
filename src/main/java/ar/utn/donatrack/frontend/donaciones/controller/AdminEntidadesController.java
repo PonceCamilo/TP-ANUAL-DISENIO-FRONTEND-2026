@@ -127,6 +127,60 @@ public class AdminEntidadesController {
         return "donaciones/admin/entidad";
     }
 
+    @GetMapping("/{id}/campanias/nueva")
+    public String nuevaCampania(@PathVariable UUID id, Model model) {
+        model.addAttribute("entidad", api.entidad(id));
+        model.addAttribute("pestania", "entidades");
+        return "donaciones/admin/campania-nueva";
+    }
+
+    @PostMapping("/{id}/campanias")
+    public String crearCampania(@PathVariable UUID id, @RequestParam String descripcionGeneral,
+                                @RequestParam String fechaInicio, @RequestParam String fechaFin,
+                                RedirectAttributes flash) {
+        try {
+            api.crearCampania(id, Map.of("descripcionGeneral", descripcionGeneral.trim(),
+                    "fechaInicio", fechaInicio, "fechaFin", fechaFin));
+        } catch (ApiException e) {
+            return error(flash, e.getMessage(), LISTADO + "/" + id + "/campanias/nueva");
+        }
+        return exito(flash, "Campaña creada. Ahora podés sumarle necesidades.", LISTADO + "/" + id);
+    }
+
+    @GetMapping("/{id}/campanias/{campaniaId}/necesidades/nueva")
+    public String nuevaNecesidad(@PathVariable UUID id, @PathVariable UUID campaniaId, Model model,
+                                 RedirectAttributes flash) {
+        Map<String, Object> entidad = api.entidad(id);
+        Map<String, Object> campania = ar.utn.donatrack.frontend.comun.util.Mapas.lista(entidad.get("campanias"))
+                .stream().filter(c -> campaniaId.toString().equals(String.valueOf(c.get("idCampania"))))
+                .findFirst().orElse(null);
+        if (campania == null) {
+            return error(flash, "La campaña no pertenece a esta entidad.", LISTADO + "/" + id);
+        }
+        model.addAttribute("entidad", entidad);
+        model.addAttribute("campania", campania);
+        model.addAttribute("campaniaId", campaniaId);
+        model.addAttribute("pestania", "entidades");
+        return "donaciones/admin/necesidad-nueva";
+    }
+
+    @PostMapping("/{id}/campanias/{campaniaId}/necesidades")
+    public String crearNecesidad(@PathVariable UUID id, @PathVariable UUID campaniaId,
+                                 @RequestParam String nombre, @RequestParam(required = false) String descripcion,
+                                 @RequestParam String subcategoria, @RequestParam(required = false) String subcategoriaOtra,
+                                 @RequestParam String cantidadObjetivo, @RequestParam String tipo,
+                                 @RequestParam(required = false) String periodo, @RequestParam(required = false) String unidad,
+                                 RedirectAttributes flash) {
+        String volver = LISTADO + "/" + id + "/campanias/" + campaniaId + "/necesidades/nueva";
+        try {
+            api.crearNecesidad(id, campaniaId, FormularioNecesidad.cuerpo(nombre, descripcion, subcategoria,
+                    subcategoriaOtra, cantidadObjetivo, tipo, periodo, unidad));
+        } catch (IllegalArgumentException | ApiException e) {
+            return error(flash, e.getMessage(), volver);
+        }
+        return exito(flash, "Necesidad agregada a la campaña.", LISTADO + "/" + id);
+    }
+
     @GetMapping("/nueva")
     public String nueva(Model model) {
         model.addAttribute("pestania", "entidades");
