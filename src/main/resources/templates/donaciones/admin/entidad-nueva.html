@@ -38,13 +38,11 @@
       </fieldset>
       <fieldset class="campo">
         <legend class="fila">Ubicación en el mapa <span class="suave" style="font-weight:500">(opcional)</span></legend>
-        <div class="grupo-2">
-          <div class="campo"><label for="latitud">Latitud</label>
-            <input id="latitud" name="latitud" inputmode="decimal" placeholder="Ej.: -34.6037" aria-describedby="ubicacion-ayuda"></div>
-          <div class="campo"><label for="longitud">Longitud</label>
-            <input id="longitud" name="longitud" inputmode="decimal" placeholder="Ej.: -58.3816" aria-describedby="ubicacion-ayuda"></div>
-        </div>
-        <p id="ubicacion-ayuda" class="ayuda">Las dos o ninguna. Se pueden copiar desde un mapa (clic derecho sobre el lugar).</p>
+        <input type="hidden" id="latitud" name="latitud">
+        <input type="hidden" id="longitud" name="longitud">
+        <button type="button" class="btn btn-secundario" id="usar-ubicacion">
+          <svg th:replace="~{comun/fragmentos/componentes :: ic('pin')}"></svg>Usar mi ubicación actual</button>
+        <p id="ubicacion-estado" class="ayuda" role="status" aria-live="polite"></p>
       </fieldset>
       <div class="campo">
         <label for="telefono">Teléfono <span class="suave" style="font-weight:500">(opcional)</span></label>
@@ -52,6 +50,27 @@
       </div>
       <button type="submit" class="btn btn-sol btn-grande" data-cargando="Guardando…">Registrar entidad</button>
     </form>
+    <script>
+      // Completa latitud y longitud con la ubicación del navegador, si la persona lo permite.
+      (function () {
+        var boton = document.getElementById('usar-ubicacion');
+        var estado = document.getElementById('ubicacion-estado');
+        if (!boton || !navigator.geolocation) {
+          if (boton) { boton.hidden = true; }
+          return;
+        }
+        boton.addEventListener('click', function () {
+          estado.textContent = 'Buscando tu ubicación…';
+          navigator.geolocation.getCurrentPosition(function (posicion) {
+            document.getElementById('latitud').value = posicion.coords.latitude.toFixed(6);
+            document.getElementById('longitud').value = posicion.coords.longitude.toFixed(6);
+            estado.textContent = 'Listo: cargamos tu ubicación actual.';
+          }, function () {
+            estado.textContent = 'No pudimos obtener tu ubicación. Revisá los permisos del navegador y volvé a intentarlo. Podés continuar sin agregarla.';
+          }, { timeout: 10000 });
+        });
+      })();
+    </script>
   </div>
 </main>
 </body>
