@@ -243,6 +243,7 @@ a.item:hover, .item:hover { border-color: var(--c-ruta); box-shadow: var(--sombr
 /* campos que dependen del tipo elegido (fecha, nuevo/usado, unidad): el display de .campo
    no tiene que ganarle a hidden */
 [data-segun-tipo][hidden], [data-elegir-unidad][hidden] { display: none; }
+[data-subtipo-otro][hidden], [data-subtipo-opciones][hidden] { display: none; }
 .campo label, .campo legend { font-weight: 700; display: flex; align-items: center; gap: var(--s-1); flex-wrap: wrap; }
 .campo-check { justify-content: center; }
 .campo-check label { font-weight: 400; display: flex; align-items: center; gap: var(--s-2); }

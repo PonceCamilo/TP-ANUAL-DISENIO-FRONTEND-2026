@@ -21,7 +21,7 @@
      ninguno de los botones, como "Arroz"), se usan esos. -->
 <div class="chips-tipo" th:fragment="chips(nombre, elegido)"
      th:with="lista=${tiposDelFormulario != null ? tiposDelFormulario : @categorias.tipos()}">
-  <label class="chip" th:each="t : ${lista}"><input type="radio" th:name="${nombre}" th:value="${t.valor()}" required th:checked="${elegido == t.valor()}" th:attr="data-unidades=${t.unidades()},data-tipo-bien=${t.tipoDeBien()}"><span><svg
+  <label class="chip" th:each="t : ${lista}"><input type="radio" th:name="${nombre}" th:value="${t.valor()}" required th:checked="${elegido == t.valor()}" th:attr="data-unidades=${t.unidades()},data-tipo-bien=${t.tipoDeBien()},data-subtipos=${#strings.listJoin(@subtipos.para(t.valor()), '|')}"><span><svg
          th:replace="~{comun/fragmentos/componentes :: ic(${t.icono()})}"></svg><th:block th:text="${t.etiqueta()}">Alimentos</th:block></span></label>
 </div>
 
@@ -65,5 +65,20 @@
 <p th:fragment="aviso-higiene(tipo)" class="ayuda" data-segun-tipo="GENERICO"
    th:hidden="${tipo == null or @categorias.tipoDeBienDe(tipo) != 'GENERICO'}">
   Solo se aceptan productos de higiene sin abrir.</p>
+<!-- El subtipo se habilita después de elegir el tipo; Otro permite escribirlo. -->
+<div th:fragment="subtipos(id, nombre, nombreOtro, tipo, elegido, otro)" data-selector-subtipos hidden>
+  <div class="campo" data-subtipo-opciones>
+    <label th:for="${id}">Subtipo <span class="requerido" aria-hidden="true">*</span></label>
+    <select th:id="${id}" th:name="${nombre}" data-subtipo required disabled>
+      <option value="">Elegí un subtipo</option>
+      <option th:each="s : ${@subtipos.para(tipo)}" th:value="${s}" th:text="${s}" th:selected="${s == elegido}"></option>
+    </select>
+  </div>
+  <div class="campo" data-subtipo-otro hidden>
+    <label th:for="${id + '-otro'}">¿Qué subtipo es? <span class="requerido" aria-hidden="true">*</span></label>
+    <input th:id="${id + '-otro'}" th:name="${nombreOtro}" th:value="${otro}" data-subtipo-texto
+           maxlength="60" placeholder="Escribí el subtipo" pattern=".*\S.*" required disabled>
+  </div>
+</div>
 </body>
 </html>

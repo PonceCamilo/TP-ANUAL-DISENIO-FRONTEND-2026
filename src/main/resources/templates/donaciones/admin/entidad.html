@@ -64,7 +64,7 @@
         <div class="tabla-envoltorio" th:if="${!c.filas.isEmpty()}">
           <table class="tabla">
             <thead>
-              <tr><th scope="col">Necesidad</th><th scope="col">Tipo de bien</th><th scope="col">Recibió</th><th scope="col">Falta</th><th scope="col">Avance</th></tr>
+              <tr><th scope="col">Necesidad</th><th scope="col">Subcategoría</th><th scope="col">Recibió</th><th scope="col">Falta</th><th scope="col">Avance</th></tr>
             </thead>
             <tbody>
               <tr th:each="n : ${c.filas}">
@@ -73,7 +73,7 @@
                   <span class="suave chico" th:text="' · ' + ${n.tipo}"> · Extraordinaria</span>
                   <div class="suave chico" th:if="${!#strings.isEmpty(n.descripcion)}" th:text="${n.descripcion}">Para el comedor</div>
                 </td>
-                <td th:text="${n.subcategoria}">Alimentos</td>
+                <td th:text="${@categorias.subtipoVisible(n.subcategoria)}">Arroz</td>
                 <td th:text="${@etiquetas.cantidad(n.recibida)} + ' de ' + ${@etiquetas.cantidad(n.objetivo)} + ' ' + ${n.unidad}">10 de 30 kg</td>
                 <td>
                   <span th:if="${n.satisfecha}" class="estado estado-ok">Cubierta</span>

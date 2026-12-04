@@ -18,6 +18,8 @@
                  required disabled pattern=".*\S.*">
         </div>
       </div>
+      <div th:replace="~{donaciones/fragmentos-formulario :: subtipos('subtipo', 'subtipo', 'subtipoOtro', null, null, null)}"></div>
+
       <div class="campo">
         <label for="descripcion">Detalle (opcional)</label>
         <textarea id="descripcion" name="descripcion" maxlength="300"></textarea>

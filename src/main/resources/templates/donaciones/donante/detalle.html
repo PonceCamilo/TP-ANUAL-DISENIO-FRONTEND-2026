@@ -10,6 +10,7 @@
         <h1 id="titulo" style="font-size: var(--t-2xl)" th:text="${donacion.descripcion}">Ropa de abrigo</h1>
         <span th:replace="~{comun/fragmentos/componentes :: estado(${donacion.estado})}"></span>
       </div>
+      <p th:text="${@categorias.subtipoVisible(donacion['subcategoria'])}">Arroz</p>
       <p>Registrada el <time th:datetime="${donacion.fechaDonacion}" th:text="${#strings.substring(donacion.fechaDonacion, 0, 10)}">2026-06-24</time></p>
       <ol th:replace="~{comun/fragmentos/componentes :: recorrido(${donacion.estado})}"></ol>
       <p th:if="${rutaId != null}" style="margin-top: var(--s-4)">

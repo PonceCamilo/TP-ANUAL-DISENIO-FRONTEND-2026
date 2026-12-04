@@ -10,6 +10,15 @@ final class FormularioNecesidad {
     private FormularioNecesidad() {}
 
     static Map<String, Object> cuerpo(String nombre, String descripcion, String subcategoria,
+            String subcategoriaOtra, String cantidadObjetivo, String tipo, String periodo, String unidad,
+            String subtipo, String subtipoOtro) {
+        String elegido = new ar.utn.donatrack.frontend.donaciones.services.Subtipos().resolver(subcategoria, subtipo, subtipoOtro);
+        Map<String, Object> cuerpo = cuerpo(nombre, descripcion, subcategoria, subcategoriaOtra, cantidadObjetivo, tipo, periodo, unidad);
+        if (elegido != null) cuerpo.put("subcategoria", elegido);
+        return cuerpo;
+    }
+
+    static Map<String, Object> cuerpo(String nombre, String descripcion, String subcategoria,
             String subcategoriaOtra, String cantidadObjetivo, String tipo, String periodo, String unidad) {
         // Mismos tipos que elige el donante: el back cruza la necesidad con la
         // donación comparando estas subcategorías.

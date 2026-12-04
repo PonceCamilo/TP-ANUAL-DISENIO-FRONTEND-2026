@@ -42,6 +42,8 @@
                   <p class="item-titulo" th:text="${n.nombre}">Frazadas</p>
                   <span class="estado estado-ok" th:if="${n.satisfecha}"><svg th:replace="~{comun/fragmentos/componentes :: ic('check')}"></svg>Cubierta</span>
                 </div>
+                <p class="suave chico" style="margin:0" th:if="${n['subcategoria'] != null}"
+                   th:text="${@categorias.subtipoVisible(n['subcategoria'])}">Arroz</p>
                 <p class="suave chico" style="margin:0" th:if="${n.descripcion != null and !n.descripcion.isBlank()}" th:text="${n.descripcion}"></p>
                 <div class="progreso" th:classappend="${n.satisfecha} ? 'completo'" role="progressbar" th:aria-label="'Avance de ' + ${n.nombre}"
                      aria-valuemin="0" th:aria-valuemax="${n.cantidadObjetivo}" th:aria-valuenow="${n.cantidadRecibida}">

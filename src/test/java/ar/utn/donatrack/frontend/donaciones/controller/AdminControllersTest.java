@@ -428,13 +428,13 @@ class AdminControllersTest {
         void nuevaConDecimales() {
             api.donanteEncontrado = UUID.randomUUID();
 
-            controller.registrar("ana@example.com", "Camperas", "Abrigo", null, null, "2,5",
+            controller.registrar(api.donanteEncontrado, "Camperas", "Abrigo", null, null, "2,5",
                     "unidades", "true", null, null, flash);
 
             assertThat(api.cuerpoEnviado).isNull();
             assertThat((String) toast()).startsWith("La cantidad va sin decimales");
 
-            controller.registrar("ana@example.com", "Arroz", "Alimentos", null, null, "4,5",
+            controller.registrar(api.donanteEncontrado, "Arroz", "Alimentos", null, null, "4,5",
                     "kg", null, LocalDate.now().plusMonths(6).toString(), null, flash);
 
             @SuppressWarnings("unchecked")
@@ -474,13 +474,14 @@ class AdminControllersTest {
         }
 
         @Test
-        @DisplayName("Registrar una donación para un email sin donante avisa que hay que registrarlo primero")
+        @DisplayName("Registrar una donación exige que la persona seleccionada siga disponible")
         void nuevaSinDonante() {
-            String destino = controller.registrar("nadie@example.com", "Camperas", "Abrigo", null, null, "2",
-                    "unidades", "true", null, null, flash);
+            api.donante = Map.of();
+            String destino = controller.registrar(UUID.randomUUID(), "Camperas", "Abrigo", null, null, "2",
+                    "unidades", "true", null, null, null, null, flash);
 
             assertThat(api.acciones).isEmpty();
-            assertThat((String) toast()).contains("nadie@example.com");
+            assertThat((String) toast()).contains("ya no está disponible");
             assertThat(destino).isEqualTo("redirect:/admin/donaciones/nueva");
         }
 
@@ -489,8 +490,8 @@ class AdminControllersTest {
         void nuevaConUnidadIncoherente() {
             api.donanteEncontrado = UUID.randomUUID();
 
-            String destino = controller.registrar("ana@example.com", "Remeras", "Abrigo", null, null, "5",
-                    "litros", "true", null, null, flash);
+            String destino = controller.registrar(api.donanteEncontrado, "Remeras", "Abrigo", null, null, "5",
+                    "litros", "true", null, null, null, null, flash);
 
             assertThat(api.cuerpoEnviado).isNull();
             assertThat((String) toast()).isEqualTo("Ropa y abrigo se mide en unidades, no en litros.");
@@ -503,8 +504,8 @@ class AdminControllersTest {
         void nuevaVencida() {
             api.donanteEncontrado = UUID.randomUUID();
 
-            controller.registrar("ana@example.com", "Arroz", "Alimentos", null, null, "2",
-                    "kg", null, LocalDate.now().minusDays(1).toString(), null, flash);
+            controller.registrar(api.donanteEncontrado, "Arroz", "Alimentos", null, null, "2",
+                    "kg", null, LocalDate.now().minusDays(1).toString(), null, null, null, flash);
 
             assertThat(api.cuerpoEnviado).isNull();
             assertThat((String) toast()).isEqualTo("La fecha de vencimiento no puede ser anterior a hoy.");
@@ -515,8 +516,8 @@ class AdminControllersTest {
         void nueva() {
             api.donanteEncontrado = UUID.randomUUID();
 
-            String destino = controller.registrar(" ana@example.com ", "Camperas", "Otro", "Equipo de pesca", null, "2",
-                    "unidades", "false", "2027-01-01", "https://fotos.org/equipo.jpg", flash);
+            String destino = controller.registrar(api.donanteEncontrado, "Camperas", "Otro", "Equipo de pesca", null, "2",
+                    "unidades", "false", "2027-01-01", "https://fotos.org/equipo.jpg", null, null, flash);
 
             assertThat(api.cuerpoEnviado).containsEntry("idDonante", api.donanteEncontrado);
             @SuppressWarnings("unchecked")

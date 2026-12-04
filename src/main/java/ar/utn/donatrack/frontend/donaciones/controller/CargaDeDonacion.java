@@ -42,6 +42,8 @@ public class CargaDeDonacion {
     public static class Bien {
         private String subcategoria;
         private String subcategoriaOtra;
+        private String subtipo;
+        private String subtipoOtro;
         private String detalle;
         private String cantidad = "1";
         private String unidad;
@@ -51,6 +53,10 @@ public class CargaDeDonacion {
 
         public String getSubcategoria() { return subcategoria; }
         public void setSubcategoria(String subcategoria) { this.subcategoria = subcategoria; }
+        public String getSubtipo() { return subtipo; }
+        public void setSubtipo(String subtipo) { this.subtipo = subtipo; }
+        public String getSubtipoOtro() { return subtipoOtro; }
+        public void setSubtipoOtro(String subtipoOtro) { this.subtipoOtro = subtipoOtro; }
         public String getSubcategoriaOtra() { return subcategoriaOtra; }
         public void setSubcategoriaOtra(String subcategoriaOtra) { this.subcategoriaOtra = subcategoriaOtra; }
         public String getDetalle() { return detalle; }

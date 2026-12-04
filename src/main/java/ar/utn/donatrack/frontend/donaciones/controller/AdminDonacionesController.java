@@ -185,7 +185,7 @@ public class AdminDonacionesController {
             model.addAttribute("correccion", CorreccionDeDonacion.de(donacion, categorias));
         }
         model.addAttribute("donacion", donacion);
-        model.addAttribute("tiposDelFormulario", categorias.tiposPara(Mapas.texto(donacion, "subcategoria")));
+        model.addAttribute("tiposDelFormulario", categorias.tiposPara(((CorreccionDeDonacion) model.getAttribute("correccion")).getSubcategoria()));
         model.addAttribute("pestania", "donaciones");
         return "donaciones/admin/corregir";
     }
@@ -377,12 +377,23 @@ public class AdminDonacionesController {
 
     @GetMapping("/nueva")
     public String nueva(Model model) {
+        var pagina = api.paginaDeDonantes(null, null, 1);
+        model.addAttribute("donantes", Administracion.conNombre(pagina.getContenido()));
+        model.addAttribute("paginaDonantes", pagina);
         model.addAttribute("pestania", "donaciones");
         return "donaciones/admin/donacion-nueva";
     }
 
+    @GetMapping("/donantes")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public Map<String, Object> donantesParaSeleccionar(@RequestParam(defaultValue = "1") int page) {
+        var pagina = api.paginaDeDonantes(null, null, page);
+        return Map.of("contenido", Administracion.conNombre(pagina.getContenido()),
+                "pagina", pagina.getNumero(), "totalPaginas", pagina.getTotalPaginas());
+    }
+
     @PostMapping("/nueva")
-    public String registrar(@RequestParam String emailDonante,
+    public String registrar(@RequestParam UUID idDonante,
                             @RequestParam String descripcion,
                             @RequestParam String subcategoria,
                             @RequestParam(required = false) String subcategoriaOtra,
@@ -392,27 +403,28 @@ public class AdminDonacionesController {
                             @RequestParam(required = false) String esNuevo,
                             @RequestParam(required = false) String fechaVencimiento,
                             @RequestParam(required = false) String foto,
+                            @RequestParam(required = false) String subtipo,
+                            @RequestParam(required = false) String subtipoOtro,
                             RedirectAttributes flash) {
         String volver = LISTADO + "/nueva";
         // Las mismas reglas que el formulario de quien dona (tipo, unidad acorde, vencimiento),
         // antes de ir al servicio; el formulario recupera lo cargado y marca lo que falta.
         String invalido = FormularioDonacion.validarUnico(descripcion, subcategoria, subcategoriaOtra, detalle,
-                cantidad, unidad, esNuevo, fechaVencimiento, foto);
+                cantidad, unidad, esNuevo, fechaVencimiento, foto, subtipo, subtipoOtro);
         if (invalido != null) {
             return error(flash, invalido, volver);
         }
         try {
-            UUID idDonante = api.buscarDonante(emailDonante.strip());
-            if (idDonante == null) {
-                return error(flash, "No hay ninguna persona donante con el email " + emailDonante.strip()
-                        + ". Registrala primero en Donantes.", volver);
+            Map<String, Object> donante = api.donante(idDonante);
+            if (donante == null || donante.isEmpty()) {
+                return error(flash, "La persona donante seleccionada ya no está disponible. Elegí otra.", volver);
             }
             api.crearDonacion(FormularioDonacion.cuerpo(idDonante, descripcion, subcategoria, subcategoriaOtra,
-                    detalle, Cantidades.leer(cantidad), unidad, esNuevo, fechaVencimiento, foto));
+                    detalle, Cantidades.leer(cantidad), unidad, esNuevo, fechaVencimiento, foto, subtipo, subtipoOtro));
         } catch (ApiException e) {
             return error(flash, e.getMessage(), volver);
         }
-        return exito(flash, "Registramos la donación a nombre de " + emailDonante.strip() + ".", LISTADO);
+        return exito(flash, "Registramos la donación para la persona donante seleccionada.", LISTADO);
     }
 
     private static Map<String, Map<String, Object>> porId(List<Map<String, Object>> elementos) {

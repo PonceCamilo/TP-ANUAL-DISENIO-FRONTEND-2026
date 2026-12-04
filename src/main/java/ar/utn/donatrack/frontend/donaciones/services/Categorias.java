@@ -64,22 +64,22 @@ public class Categorias {
             categoria("ALIMENTOS", "Alimentos", PERECIBLE, List.of(KG),
                     "alimentos", "alimento", "alimentos no perecederos", "comida", "mercaderia", "arroz", "fideos",
                     "fideos secos", "harina", "azucar", "yerba", "legumbres", "lentejas", "porotos", "polenta",
-                    "conservas", "enlatados", "galletitas", "cereales", "carne", "verduras", "frutas"),
+                    "conservas", "enlatados", "galletitas", "cereales", "carne", "verduras", "frutas", "huevos"),
             categoria("BEBIDAS", "Bebidas y líquidos", PERECIBLE, List.of(LITROS),
-                    "bebidas", "bebida", "liquidos", "agua", "leche", "aceite", "jugo", "jugos", "gaseosa", "gaseosas"),
+                    "bebidas", "bebida", "liquidos", "agua", "leche", "aceite", "jugo", "jugos", "gaseosa", "gaseosas", "leches", "aguas"),
             categoria("MEDICAMENTOS", "Medicamentos", PERECIBLE, List.of(UNIDADES),
-                    "medicamentos", "medicamento", "remedios"),
+                    "medicamentos", "medicamento", "remedios", "analgesicos", "antiinflamatorios", "antihistaminicos", "antisepticos"),
             categoria("ROPA", "Ropa y abrigo", CON_ESTADO, List.of(UNIDADES),
                     "abrigo", "ropa", "ropa de abrigo", "vestimenta", "prendas", "remeras", "pantalones", "camperas",
-                    "buzos", "medias", "calzado", "zapatillas", "frazadas", "mantas", "ropa de cama"),
+                    "buzos", "medias", "calzado", "zapatillas", "zapatos", "frazadas", "mantas", "ropa de cama"),
             categoria("UTILES_ESCOLARES", "Útiles escolares", CON_ESTADO, List.of(UNIDADES),
-                    "utiles escolares", "utiles", "cuadernos", "lapices", "mochilas", "libros"),
+                    "utiles escolares", "utiles", "cuadernos", "lapices", "mochilas", "libros", "mochila", "biromes", "cartulinas"),
             categoria("HIGIENE", "Higiene personal", GENERICO, List.of(UNIDADES),
-                    "higiene personal", "higiene", "jabon", "shampoo", "pasta dental", "panales", "toallitas", "limpieza"),
+                    "higiene personal", "higiene", "jabon", "shampoo", "pasta dental", "panales", "toallitas", "limpieza", "acondicionador", "cremas", "jabones"),
             categoria("JUGUETES", "Juguetes", CON_ESTADO, List.of(UNIDADES),
-                    "juguetes", "juegos", "pelotas", "munecos"),
+                    "juguetes", "juegos", "pelotas", "munecos", "rompecabezas", "juegos de mesa", "bloques de construccion"),
             categoria("MUEBLES", "Muebles", CON_ESTADO, List.of(UNIDADES),
-                    "muebles", "mobiliario", "sillas", "mesas", "camas", "colchones", "armarios"),
+                    "muebles", "mobiliario", "sillas", "mesas", "camas", "colchones", "armarios", "cajoneras", "bibliotecas"),
             categoria("OTROS", "Otros", CON_ESTADO, List.of(UNIDADES, KG, LITROS)));
 
     private static final Categoria OTROS = TODAS.get(TODAS.size() - 1);
@@ -200,6 +200,11 @@ public class Categorias {
 
     public Map<String, String> unidades() {
         return UNIDADES_DEL_SISTEMA;
+    }
+
+    /** Muestra el texto guardado por la API, sin deducir una categoría. */
+    public String subtipoVisible(String subcategoria) {
+        return subcategoria == null || subcategoria.isBlank() ? "Sin especificar" : subcategoria.strip();
     }
 
     static String normalizar(String texto) {

@@ -469,7 +469,7 @@ class PantallasAdminTest {
         void nueva() throws Exception {
             mvc.perform(comoAdmin("/admin/donaciones/nueva"))
                     .andExpect(status().isOk())
-                    .andExpect(content().string(containsString("name=\"emailDonante\"")))
+                    .andExpect(content().string(containsString("name=\"idDonante\"")))
                     .andExpect(content().string(containsString("name=\"_csrf\"")));
         }
     }

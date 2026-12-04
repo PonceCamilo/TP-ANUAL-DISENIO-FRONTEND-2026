@@ -217,6 +217,7 @@
     });
     bloque.querySelectorAll('.cantidad').forEach(engancharCantidad);
     bloque.querySelectorAll('input[type="date"][data-desde-hoy]').forEach(limitarFecha);
+    enlazarSubtipos(bloque);
     enlazarUnidades(bloque);
     enlazarTipoDeBien(bloque);
     var quitar = bloque.querySelector('[data-quitar-bien]');
@@ -247,6 +248,49 @@
       campo.min = decimales ? '0.01' : '1';
       campo.setAttribute('inputmode', decimales ? 'decimal' : 'numeric');
     });
+  }
+
+  function enlazarSubtipos(raiz) {
+    var bloque = raiz.querySelector('[data-selector-subtipos]');
+    if (!bloque) return;
+    var select = bloque.querySelector('[data-subtipo]');
+    var opcionesBloque = bloque.querySelector('[data-subtipo-opciones]');
+    var otro = bloque.querySelector('[data-subtipo-otro]');
+    var texto = bloque.querySelector('[data-subtipo-texto]');
+    var chips = Array.prototype.slice.call(raiz.querySelectorAll('input[type="radio"][data-subtipos]'));
+    var tipoAnterior = null;
+    function mostrarOtro() {
+      var visible = !select.disabled && select.value === 'Otro';
+      otro.hidden = !visible;
+      texto.disabled = !visible;
+    }
+    function actualizar() {
+      var elegido = chips.filter(function (r) { return r.checked; })[0];
+      var tipo = elegido ? elegido.value : null;
+      var conservar = tipoAnterior === null || tipoAnterior === tipo;
+      var valor = conservar ? select.value : '';
+      if (!conservar) texto.value = '';
+      select.replaceChildren();
+      var vacia = document.createElement('option');
+      vacia.value = ''; vacia.textContent = 'Elegí un subtipo';
+      select.appendChild(vacia);
+      var opciones = elegido ? elegido.dataset.subtipos.split('|').filter(Boolean) : [];
+      opciones.forEach(function (nombre) {
+        var opcion = document.createElement('option');
+        opcion.value = nombre; opcion.textContent = nombre;
+        select.appendChild(opcion);
+      });
+      select.value = opciones.indexOf(valor) !== -1 ? valor : '';
+      if (opciones.length === 1 && opciones[0] === 'Otro') select.value = 'Otro';
+      bloque.hidden = !elegido;
+      opcionesBloque.hidden = tipo === 'Otro';
+      select.disabled = !elegido;
+      tipoAnterior = tipo;
+      mostrarOtro();
+    }
+    chips.forEach(function (r) { r.addEventListener('change', actualizar); });
+    select.addEventListener('change', mostrarOtro);
+    actualizar();
   }
 
   function enlazarUnidades(raiz) {
@@ -304,6 +348,7 @@
 
   document.querySelectorAll('form').forEach(function (form) {
     if (form.querySelector('[data-bien]')) return;
+    enlazarSubtipos(form);
     enlazarUnidades(form);
     enlazarTipoDeBien(form);
   });
@@ -320,14 +365,14 @@
         campo.name = 'bienes[' + i + '].' + cola;
       });
       bloque.querySelectorAll('[id]').forEach(function (el) {
-        if (/-\d+$/.test(el.id)) el.id = el.id.replace(/-\d+$/, '-' + i);
+        if (/-\d+(?=-otro$|$)/.test(el.id)) el.id = el.id.replace(/-\d+(?=-otro$|$)/, '-' + i);
       });
       bloque.querySelectorAll('label[for]').forEach(function (el) {
-        if (/-\d+$/.test(el.htmlFor)) el.htmlFor = el.htmlFor.replace(/-\d+$/, '-' + i);
+        if (/-\d+(?=-otro$|$)/.test(el.htmlFor)) el.htmlFor = el.htmlFor.replace(/-\d+(?=-otro$|$)/, '-' + i);
       });
       bloque.querySelectorAll('[aria-describedby]').forEach(function (el) {
         var ref = el.getAttribute('aria-describedby');
-        if (ref && /-\d+$/.test(ref)) el.setAttribute('aria-describedby', ref.replace(/-\d+$/, '-' + i));
+        if (ref && /-\d+(?=-otro$|$)/.test(ref)) el.setAttribute('aria-describedby', ref.replace(/-\d+(?=-otro$|$)/, '-' + i));
       });
       var quitar = bloque.querySelector('[data-quitar-bien]');
       if (quitar) quitar.hidden = bloques.length < 2;
@@ -504,6 +549,63 @@
     if (evento.persisted) conectarNotificaciones();
   });
 
+  // ---- selección paginada de donantes, sin cargar el padrón completo ----
+  var selectorDonantes = document.querySelector('[data-selector-donantes]');
+  if (selectorDonantes) {
+    var donanteSelect = selectorDonantes.querySelector('select');
+    var anteriorDonantes = selectorDonantes.querySelector('[data-donantes-anterior]');
+    var siguienteDonantes = selectorDonantes.querySelector('[data-donantes-siguiente]');
+    var paginaDonantes = selectorDonantes.querySelector('[data-donantes-pagina]');
+    var avisoDonantes = selectorDonantes.querySelector('[data-aviso-donantes]');
+    var paginaActualDonantes = 1;
+    var totalPaginasDonantes = Number(selectorDonantes.dataset.totalPaginas || 1);
+    var cargandoDonantes = false;
+    async function cargarDonantes(destino) {
+      if (cargandoDonantes || destino < 1 || destino > totalPaginasDonantes) return;
+      cargandoDonantes = true;
+      anteriorDonantes.disabled = true;
+      siguienteDonantes.disabled = true;
+      avisoDonantes.textContent = 'Cargando personas donantes…';
+      try {
+        var respuesta = await fetch('/admin/donaciones/donantes?page=' + destino, { cache: 'no-store' });
+        if (!respuesta.ok) throw new Error('No disponible');
+        var datos = await respuesta.json();
+        if (!Array.isArray(datos.contenido) || !Number.isInteger(datos.pagina)) throw new Error('Respuesta inválida');
+        var seleccionado = donanteSelect.value;
+        var opcionSeleccionada = donanteSelect.options[donanteSelect.selectedIndex];
+        var conservar = opcionSeleccionada && opcionSeleccionada.cloneNode(true);
+        donanteSelect.replaceChildren();
+        var vacia = document.createElement('option');
+        vacia.value = ''; vacia.textContent = 'Elegí una persona donante';
+        donanteSelect.appendChild(vacia);
+        datos.contenido.forEach(function (d) {
+          var opcion = document.createElement('option');
+          opcion.value = d.id;
+          opcion.textContent = d.nombreVisible + ' · ' + d.tipoDocumento + ' ' + d.numeroDocumento
+            + (d.estado === 'BLOQUEADO' ? ' (Bloqueada)' : '');
+          opcion.disabled = d.estado === 'BLOQUEADO';
+          donanteSelect.appendChild(opcion);
+        });
+        if (seleccionado && conservar && !datos.contenido.some(function (d) { return String(d.id) === seleccionado; })) {
+          donanteSelect.appendChild(conservar);
+        }
+        donanteSelect.value = seleccionado;
+        paginaActualDonantes = datos.pagina;
+        totalPaginasDonantes = datos.totalPaginas;
+        paginaDonantes.textContent = 'Página ' + datos.pagina + ' de ' + datos.totalPaginas;
+        avisoDonantes.textContent = '';
+      } catch (e) {
+        avisoDonantes.textContent = 'No pudimos cargar esa página. Volvé a intentarlo.';
+      } finally {
+        cargandoDonantes = false;
+        anteriorDonantes.disabled = paginaActualDonantes <= 1;
+        siguienteDonantes.disabled = paginaActualDonantes >= totalPaginasDonantes;
+      }
+    }
+    if (anteriorDonantes) anteriorDonantes.addEventListener('click', function () { cargarDonantes(paginaActualDonantes - 1); });
+    if (siguienteDonantes) siguienteDonantes.addEventListener('click', function () { cargarDonantes(paginaActualDonantes + 1); });
+  }
+
   // ---- formularios con data-recordar: si falta o está mal un dato, no se pierde lo cargado ----
   // Al enviar se guarda lo escrito (nunca contraseñas, archivos ni campos ocultos). Si la
   // página siguiente trae un toast de error y el mismo formulario, se vuelve a completar y
@@ -535,6 +637,15 @@
         sessionStorage.removeItem(claveDelFormulario(form));
         var valores = JSON.parse(guardado);
         var campos = camposRecordables(form);
+        // Preparar primero las opciones dependientes para poder recuperar el subtipo guardado.
+        if (form.querySelector('[data-subtipos]')) {
+          campos.filter(function (c) { return c.type === 'radio'; }).forEach(function (c) {
+            c.checked = valores.some(function (v) { return v.n === c.name && v.v === c.value && v.m; });
+          });
+          campos.filter(function (c) { return c.type === 'radio' && c.checked; }).forEach(function (c) {
+            c.dispatchEvent(new Event('change', { bubbles: false }));
+          });
+        }
         campos.forEach(function (c) {
           var marcable = c.type === 'radio' || c.type === 'checkbox';
           var propios = valores.filter(function (v) { return v.n === c.name; });

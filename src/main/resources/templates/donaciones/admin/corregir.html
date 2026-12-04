@@ -30,6 +30,8 @@
                required th:disabled="${tipo != 'Otro'}" pattern=".*\S.*" th:value="${correccion.subcategoriaOtra}">
       </div></div>
 
+      <div th:replace="~{donaciones/fragmentos-formulario :: subtipos('subtipo', 'subtipo', 'subtipoOtro', ${tipo}, ${correccion.subtipo}, ${correccion.subtipoOtro})}"></div>
+
       <fieldset class="campo bien-corregido" th:each="b, i : ${correccion.bienes}">
         <legend th:text="${correccion.bienes.size() > 1} ? 'Bien ' + ${i.count} : 'Bien'">Bien</legend>
         <div class="grupo-2">

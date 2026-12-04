@@ -51,7 +51,7 @@ class RegistroNecesidadesAdminTest {
     @Test
     void registraParaLaEntidadYCampaniaElegidasConLasMismasUnidades() {
         String destino = controller.crearNecesidad(entidad, campania, " Arroz ", " Para el comedor ",
-                "Alimentos", null, "12,5", "RECURRENTE", "SEMANAL", "kg", flash);
+                "Alimentos", null, "12,5", "RECURRENTE", "SEMANAL", "kg", null, null, flash);
         assertThat(api.entidadEnviada).isEqualTo(entidad);
         assertThat(api.campaniaEnviada).isEqualTo(campania);
         assertThat(api.cuerpoEnviado).isEqualTo(Map.of("nombre", "Arroz", "descripcion", "Para el comedor",
@@ -63,7 +63,7 @@ class RegistroNecesidadesAdminTest {
     @Test
     void cantidadInvalidaNoSeEnviaYVuelveAlFormulario() {
         String destino = controller.crearNecesidad(entidad, campania, "Frazadas", null,
-                "Abrigo", null, "2,5", "EXTRAORDINARIA", null, "unidades", flash);
+                "Abrigo", null, "2,5", "EXTRAORDINARIA", null, "unidades", null, null, flash);
         assertThat(api.acciones).isEmpty();
         assertThat(destino).endsWith("/campanias/" + campania + "/necesidades/nueva");
         assertThat(flash.getFlashAttributes().get("toastTipo")).isEqualTo("error");
@@ -73,7 +73,7 @@ class RegistroNecesidadesAdminTest {
     void errorDelServicioSeMuestraSinInformarExito() {
         api.falla = new ApiException("No se pudo guardar", 400);
         String destino = controller.crearNecesidad(entidad, campania, "Arroz", null,
-                "Alimentos", null, "3", "EXTRAORDINARIA", null, "kg", flash);
+                "Alimentos", null, "3", "EXTRAORDINARIA", null, "kg", null, null, flash);
         assertThat(destino).endsWith("/necesidades/nueva");
         assertThat(flash.getFlashAttributes().get("toast")).isEqualTo("No se pudo guardar");
     }

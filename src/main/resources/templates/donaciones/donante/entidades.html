@@ -34,7 +34,7 @@
             <li th:each="n : ${e.necesidadesAbiertas}">
               <p class="item-titulo" style="margin:0" th:text="${n.nombre}">Frazadas</p>
               <p class="suave chico" style="margin:0">
-                <span th:if="${n.subcategoria != null}" th:text="${n.subcategoria} + ' · '">Abrigo · </span>
+                <span th:if="${n.subcategoria != null}" th:text="${@categorias.subtipoVisible(n.subcategoria)} + ' · '">Abrigo · </span>
                 <span th:text="${@etiquetas.cantidad(n.cantidadRecibida)} + ' de ' + ${@etiquetas.cantidad(n.cantidadObjetivo)} + ' ' + (${n['unidad'] != null and !#strings.isEmpty(n['unidad'])} ? ${n['unidad']} : 'unidades') + ' recibidas'">10 de 30 kg recibidas</span>
                 <span th:if="${n.campania != null}" th:text="' · Campaña: ' + ${n.campania}"> · Campaña: Invierno</span>
               </p>

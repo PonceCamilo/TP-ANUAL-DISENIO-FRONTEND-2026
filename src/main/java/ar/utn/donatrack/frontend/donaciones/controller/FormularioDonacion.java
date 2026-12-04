@@ -2,6 +2,7 @@ package ar.utn.donatrack.frontend.donaciones.controller;
 
 import ar.utn.donatrack.frontend.comun.util.Cantidades;
 import ar.utn.donatrack.frontend.donaciones.services.Categorias;
+import ar.utn.donatrack.frontend.donaciones.services.Subtipos;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -33,6 +34,39 @@ final class FormularioDonacion {
 
     private FormularioDonacion() {}
 
+    static Map<String, Object> cuerpo(UUID idDonante, String descripcion, String subcategoria, String subcategoriaOtra,
+            String detalle, BigDecimal cantidad, String unidad, String esNuevo, String fechaVencimiento, String foto,
+            String subtipo, String subtipoOtro) {
+        Map<String, Object> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("idDonante", idDonante);
+        cuerpo.put("descripcion", descripcion.trim());
+        cuerpo.put("bienes", List.of(bienConSubtipo(subcategoria, subcategoriaOtra, detalle, cantidad, unidad,
+                esNuevo, fechaVencimiento, foto, subtipo, subtipoOtro)));
+        return cuerpo;
+    }
+
+    static String validarUnico(String descripcion, String subcategoria, String subcategoriaOtra, String detalle,
+            String cantidad, String unidad, String esNuevo, String fechaVencimiento, String foto, String subtipo, String subtipoOtro) {
+        try {
+            new Subtipos().resolver(subcategoria, subtipo, subtipoOtro);
+        } catch (IllegalArgumentException e) {
+            return e.getMessage();
+        }
+        return validarUnico(descripcion, subcategoria, subcategoriaOtra, detalle, cantidad, unidad, esNuevo, fechaVencimiento, foto);
+    }
+
+    private static Map<String, Object> bienConSubtipo(String tipo, String tipoOtro, String detalle,
+            BigDecimal cantidad, String unidad, String esNuevo, String fechaVencimiento, String foto,
+            String subtipo, String subtipoOtro) {
+        Map<String, Object> bien = bien(tipo, tipoOtro, detalle, cantidad, unidad, esNuevo, fechaVencimiento, foto);
+        String elegido = new Subtipos().resolver(tipo, subtipo, subtipoOtro);
+        if (elegido != null) {
+            bien.put("subcategoria", elegido);
+            if (detalle == null || detalle.isBlank()) bien.put("descripcion", elegido);
+        }
+        return bien;
+    }
+
     /** El cuerpo de una donación de un solo bien (la que carga la administración). */
     static Map<String, Object> cuerpo(UUID idDonante, String descripcion, String subcategoria, String subcategoriaOtra,
                                       String detalle, BigDecimal cantidad, String unidad, String esNuevo,
@@ -49,9 +83,9 @@ final class FormularioDonacion {
     static Map<String, Object> cuerpo(UUID idDonante, CargaDeDonacion carga) {
         List<Map<String, Object>> bienes = new ArrayList<>();
         for (CargaDeDonacion.Bien item : carga.getBienes()) {
-            bienes.add(bien(item.getSubcategoria(), item.getSubcategoriaOtra(), item.getDetalle(),
+            bienes.add(bienConSubtipo(item.getSubcategoria(), item.getSubcategoriaOtra(), item.getDetalle(),
                     Cantidades.leer(item.getCantidad()), item.getUnidad(),
-                    item.getEsNuevo(), item.getFechaVencimiento(), item.getFoto()));
+                    item.getEsNuevo(), item.getFechaVencimiento(), item.getFoto(), item.getSubtipo(), item.getSubtipoOtro()));
         }
         Map<String, Object> cuerpo = new LinkedHashMap<>();
         cuerpo.put("idDonante", idDonante);
@@ -143,9 +177,9 @@ final class FormularioDonacion {
     static Map<String, Object> cuerpo(CorreccionDeDonacion correccion) {
         List<Map<String, Object>> bienes = new ArrayList<>();
         for (CorreccionDeDonacion.Bien item : correccion.getBienes()) {
-            bienes.add(bien(correccion.getSubcategoria(), correccion.getSubcategoriaOtra(), item.getDescripcion(),
+            bienes.add(bienConSubtipo(correccion.getSubcategoria(), correccion.getSubcategoriaOtra(), item.getDescripcion(),
                     Cantidades.leer(item.getCantidad()), correccion.getUnidad(), correccion.getEsNuevo(),
-                    correccion.getFechaVencimiento(), item.getFoto()));
+                    correccion.getFechaVencimiento(), item.getFoto(), correccion.getSubtipo(), correccion.getSubtipoOtro()));
         }
         Map<String, Object> cuerpo = new LinkedHashMap<>();
         cuerpo.put("bienes", bienes);
@@ -157,6 +191,8 @@ final class FormularioDonacion {
     private static CargaDeDonacion.Bien comoBien(CorreccionDeDonacion correccion, CorreccionDeDonacion.Bien item) {
         CargaDeDonacion.Bien bien = new CargaDeDonacion.Bien();
         bien.setSubcategoria(correccion.getSubcategoria());
+        bien.setSubtipo(correccion.getSubtipo());
+        bien.setSubtipoOtro(correccion.getSubtipoOtro());
         bien.setSubcategoriaOtra(correccion.getSubcategoriaOtra());
         bien.setDetalle(item.getDescripcion());
         bien.setCantidad(item.getCantidad());
@@ -171,6 +207,11 @@ final class FormularioDonacion {
         String donde = "En el bien " + numero + ", ";
         if (bien == null || bien.getSubcategoria() == null || bien.getSubcategoria().isBlank()) {
             return donde + "elegí el tipo de donación.";
+        }
+        try {
+            new Subtipos().resolver(bien.getSubcategoria(), bien.getSubtipo(), bien.getSubtipoOtro());
+        } catch (IllegalArgumentException e) {
+            return donde + e.getMessage();
         }
         boolean otro = "Otro".equals(bien.getSubcategoria());
         if (otro && (bien.getSubcategoriaOtra() == null || bien.getSubcategoriaOtra().isBlank())) {

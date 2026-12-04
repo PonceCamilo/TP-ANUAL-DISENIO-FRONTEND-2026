@@ -21,7 +21,7 @@
                 <span>
                   <span class="item-titulo" style="display:block" th:text="${d.descripcion}">Frazadas</span>
                   <span class="suave chico">
-                    <span th:text="${d.subcategoria}">Abrigo</span>
+                    <span th:text="${@categorias.subtipoVisible(d.subcategoria)}">Abrigo</span>
                     <th:block th:if="${!d.razonSocial.isEmpty()}"> · para <span th:text="${d.razonSocial}">Comedor</span></th:block>
                   </span>
                 </span>

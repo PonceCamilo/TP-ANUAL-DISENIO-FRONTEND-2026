@@ -20,6 +20,8 @@ public class CorreccionDeDonacion {
 
     private String subcategoria;
     private String subcategoriaOtra;
+    private String subtipo;
+    private String subtipoOtro;
     private String unidad;
     private String esNuevo;
     private String fechaVencimiento;
@@ -32,6 +34,12 @@ public class CorreccionDeDonacion {
         String actual = Mapas.texto(donacion, "subcategoria");
         String tipo = categorias.valorDeTipo(actual);
         correccion.subcategoria = tipo != null ? tipo : actual;
+        var subtipos = new ar.utn.donatrack.frontend.donaciones.services.Subtipos();
+        String tipoDelSubtipo = subtipos.tipoDe(actual);
+        if (tipoDelSubtipo != null) {
+            correccion.subcategoria = tipoDelSubtipo;
+            correccion.subtipo = subtipos.nombreDe(tipoDelSubtipo, actual);
+        }
         List<Map<String, Object>> bienes = Mapas.lista(donacion.get("bienes"));
         for (Map<String, Object> actualBien : bienes) {
             Bien bien = new Bien();
@@ -55,6 +63,10 @@ public class CorreccionDeDonacion {
 
     public String getSubcategoria() { return subcategoria; }
     public void setSubcategoria(String subcategoria) { this.subcategoria = subcategoria; }
+    public String getSubtipo() { return subtipo; }
+    public void setSubtipo(String subtipo) { this.subtipo = subtipo; }
+    public String getSubtipoOtro() { return subtipoOtro; }
+    public void setSubtipoOtro(String subtipoOtro) { this.subtipoOtro = subtipoOtro; }
     public String getSubcategoriaOtra() { return subcategoriaOtra; }
     public void setSubcategoriaOtra(String subcategoriaOtra) { this.subcategoriaOtra = subcategoriaOtra; }
     public String getUnidad() { return unidad; }

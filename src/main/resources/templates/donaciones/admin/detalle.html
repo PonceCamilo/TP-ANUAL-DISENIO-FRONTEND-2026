@@ -12,7 +12,7 @@
         <span th:replace="~{comun/fragmentos/componentes :: estado(${donacion.estado})}"></span>
       </div>
       <p>
-        <span th:text="${donacion.subcategoria}">Abrigo</span>
+        <span th:text="${@categorias.subtipoVisible(donacion.subcategoria)}">Abrigo</span>
         <th:block th:if="${donacion['fechaDonacion'] != null}"> · registrada el
           <time th:datetime="${donacion.fechaDonacion}" th:text="${#strings.substring(donacion.fechaDonacion, 0, 10)}">2026-06-24</time></th:block>
       </p>

@@ -10,9 +10,25 @@
 
     <form class="formulario" method="post" th:action="@{/admin/donaciones/nueva}" data-carga data-recordar>
       <div class="campo">
-        <label for="emailDonante">Email de la persona donante <span class="requerido" aria-hidden="true">*</span></label>
-        <input id="emailDonante" name="emailDonante" type="email" required maxlength="150" autocomplete="off" aria-describedby="email-ayuda">
-        <p id="email-ayuda" class="ayuda">Si todavía no está registrada, dala de alta primero en Donantes.</p>
+        <label for="descripcion">Título <span class="requerido" aria-hidden="true">*</span></label>
+        <input id="descripcion" name="descripcion" type="text" required maxlength="120" placeholder="Ej.: Camperas para el invierno">
+      </div>
+
+      <div class="campo" data-selector-donantes th:attr="data-total-paginas=${paginaDonantes.totalPaginas}">
+        <label for="idDonante">Persona donante <span class="requerido" aria-hidden="true">*</span></label>
+        <select id="idDonante" name="idDonante" required aria-describedby="donante-ayuda">
+          <option value="">Elegí una persona donante</option>
+          <option th:each="d : ${donantes}" th:value="${d.id}"
+                  th:disabled="${d['estado'] == 'BLOQUEADO'}"
+                  th:text="${d.nombreVisible} + ' · ' + ${d.tipoDocumento} + ' ' + ${d.numeroDocumento} + (${d['estado'] == 'BLOQUEADO'} ? ' (Bloqueada)' : '')">Ana Pérez · DNI 30111222</option>
+        </select>
+        <div class="fila" th:if="${paginaDonantes.totalPaginas > 1}" data-paginacion-donantes>
+          <button type="button" class="btn btn-secundario btn-chico" data-donantes-anterior disabled>Anterior</button>
+          <span class="suave chico" data-donantes-pagina th:text="'Página 1 de ' + ${paginaDonantes.totalPaginas}">Página 1</span>
+          <button type="button" class="btn btn-secundario btn-chico" data-donantes-siguiente>Siguiente</button>
+        </div>
+        <p id="donante-ayuda" class="ayuda">Si todavía no está registrada, <a th:href="@{/admin/donantes/nuevo}">registrala en Donantes</a>.</p>
+        <p class="ayuda" role="status" data-aviso-donantes></p>
       </div>
 
       <fieldset class="campo">
@@ -26,10 +42,9 @@
                required disabled pattern=".*\S.*">
       </div></div>
 
-      <div class="campo">
-        <label for="descripcion">Título <span class="requerido" aria-hidden="true">*</span></label>
-        <input id="descripcion" name="descripcion" type="text" required maxlength="120" placeholder="Ej.: Camperas para el invierno">
-      </div>
+      <div th:replace="~{donaciones/fragmentos-formulario :: subtipos('subtipo', 'subtipo', 'subtipoOtro', null, null, null)}"></div>
+
+
 
       <div class="grupo-2">
         <div class="campo">

@@ -93,6 +93,8 @@ public class EntidadDonacionesController {
                                  @RequestParam String cantidadObjetivo, @RequestParam String tipo,
                                  @RequestParam(required = false) String periodo,
                                  @RequestParam(required = false) String unidad,
+                                 @RequestParam(required = false) String subtipo,
+                                 @RequestParam(required = false) String subtipoOtro,
                                  HttpSession sesion, RedirectAttributes flash) {
         UUID id = entidadId(sesion);
         if (id == null) {
@@ -102,7 +104,7 @@ public class EntidadDonacionesController {
         Map<String, Object> cuerpo;
         try {
             cuerpo = FormularioNecesidad.cuerpo(nombre, descripcion, subcategoria, subcategoriaOtra,
-                    cantidadObjetivo, tipo, periodo, unidad);
+                    cantidadObjetivo, tipo, periodo, unidad, subtipo, subtipoOtro);
         } catch (IllegalArgumentException e) {
             return Administracion.error(flash, e.getMessage(), volverAlFormulario);
         }

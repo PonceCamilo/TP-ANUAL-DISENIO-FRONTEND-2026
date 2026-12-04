@@ -170,11 +170,13 @@ public class AdminEntidadesController {
                                  @RequestParam String subcategoria, @RequestParam(required = false) String subcategoriaOtra,
                                  @RequestParam String cantidadObjetivo, @RequestParam String tipo,
                                  @RequestParam(required = false) String periodo, @RequestParam(required = false) String unidad,
+                                 @RequestParam(required = false) String subtipo,
+                                 @RequestParam(required = false) String subtipoOtro,
                                  RedirectAttributes flash) {
         String volver = LISTADO + "/" + id + "/campanias/" + campaniaId + "/necesidades/nueva";
         try {
             api.crearNecesidad(id, campaniaId, FormularioNecesidad.cuerpo(nombre, descripcion, subcategoria,
-                    subcategoriaOtra, cantidadObjetivo, tipo, periodo, unidad));
+                    subcategoriaOtra, cantidadObjetivo, tipo, periodo, unidad, subtipo, subtipoOtro));
         } catch (IllegalArgumentException | ApiException e) {
             return error(flash, e.getMessage(), volver);
         }

@@ -41,6 +41,8 @@
             </div>
           </div>
 
+          <div th:replace="~{donaciones/fragmentos-formulario :: subtipos(|subtipo-${stat.index}|, |bienes[${stat.index}].subtipo|, |bienes[${stat.index}].subtipoOtro|, ${bien.subcategoria}, ${bien.subtipo}, ${bien.subtipoOtro})}"></div>
+
           <div class="grupo-2">
             <div class="campo">
               <label th:for="|cantidad-${stat.index}|">Cantidad <span th:replace="~{donaciones/fragmentos-formulario :: unidad-fija(${bien.subcategoria})}"></span> <span class="requerido" aria-hidden="true">*</span></label>

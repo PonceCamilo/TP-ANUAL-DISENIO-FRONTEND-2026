@@ -61,7 +61,7 @@
               <div>
                 <p class="item-titulo" th:text="${d.descripcion}">Ropa de abrigo</p>
                 <p class="suave chico" style="margin:0">
-                  <span th:text="${d.subcategoria}">Abrigo</span>
+                  <span th:text="${@categorias.subtipoVisible(d.subcategoria)}">Abrigo</span>
                   <th:block th:if="${d['fechaDonacion'] != null}"> ·
                     <time th:datetime="${d.fechaDonacion}" th:text="${#strings.substring(d.fechaDonacion, 0, 10)}">2026-06-24</time></th:block>
                 </p>
