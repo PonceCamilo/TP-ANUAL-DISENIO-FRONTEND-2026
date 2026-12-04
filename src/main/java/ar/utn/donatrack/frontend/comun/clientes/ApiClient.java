@@ -6,6 +6,8 @@ import ar.utn.donatrack.frontend.comun.seguridad.SesionUsuario;
 
 import java.io.IOException;
 import java.net.http.HttpClient;
+import java.net.http.HttpTimeoutException;
+import java.io.InterruptedIOException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +30,8 @@ import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.multipart.MultipartFile;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Único punto por donde el front le habla a los servicios de aplicación.
@@ -39,6 +43,7 @@ import org.springframework.web.multipart.MultipartFile;
  */
 @Component
 public class ApiClient {
+    private static final Logger LOG = LoggerFactory.getLogger(ApiClient.class);
 
     private static final ParameterizedTypeReference<List<Map<String, Object>>> LISTA =
             new ParameterizedTypeReference<>() {};
@@ -46,6 +51,10 @@ public class ApiClient {
             new ParameterizedTypeReference<>() {};
 
     private final RestClient rest;
+
+    ApiClient(RestClient rest) {
+        this.rest = rest;
+    }
 
     public ApiClient() {
         // Cliente HTTP del JDK y no HttpURLConnection: este último no soporta PATCH,
@@ -141,21 +150,29 @@ public class ApiClient {
         });
     }
 
-    /**
-     * Entrega 6: una consulta (GET) que no llegó a tener respuesta se reintenta una
-     * vez. Con los servicios recién levantados la primera llamada a veces no llega a
-     * tiempo y la pantalla fallaba solo la primera vez. Los cambios (POST, PATCH,
-     * DELETE) no se reintentan.
-     */
+    /** Un único reintento para fallas rápidas y transitorias; nunca duplicar una espera larga. */
     private <T> T consultar(Supplier<T> llamada) {
+        long inicio = System.nanoTime();
         try {
             return ejecutar(llamada);
         } catch (ApiException e) {
-            if (e.getStatus() != 503) {
+            long duracionMs = (System.nanoTime() - inicio) / 1_000_000;
+            if (e.getStatus() != 503 || duracionMs >= 1000 || esTimeout(e)) throw e;
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException interrumpida) {
+                Thread.currentThread().interrupt();
                 throw e;
             }
             return ejecutar(llamada);
         }
+    }
+
+    private static boolean esTimeout(Throwable error) {
+        for (Throwable causa = error; causa != null; causa = causa.getCause()) {
+            if (causa instanceof HttpTimeoutException || causa instanceof InterruptedIOException) return true;
+        }
+        return false;
     }
 
     private <T> T ejecutar(Supplier<T> llamada) {
@@ -169,8 +186,10 @@ public class ApiClient {
             }
             throw new ApiException(mensajeDe(e), e.getStatusCode().value());
         } catch (ResourceAccessException e) {
-            throw new ApiException(
+            ApiException fallo = new ApiException(
                     "No pudimos conectarnos con el servicio. Revisá que esté en funcionamiento e intentá de nuevo.", 503);
+            fallo.initCause(e);
+            throw fallo;
         }
     }
 
@@ -215,6 +234,16 @@ public class ApiClient {
                 request.getHeaders().setBearerAuth(u.getToken());
             }
         }
-        return ejecucion.execute(request, cuerpo);
+        long inicio = System.nanoTime();
+        try {
+            return ejecucion.execute(request, cuerpo);
+        } finally {
+            long duracionMs = (System.nanoTime() - inicio) / 1_000_000;
+            if (duracionMs >= 1000) {
+                // Sin cabeceras, cuerpo ni parámetros: no registrar tokens o datos de los formularios.
+                LOG.warn("Servicio lento: {} {}:{} {} ({} ms)", request.getMethod(),
+                        request.getURI().getHost(), request.getURI().getPort(), request.getURI().getPath(), duracionMs);
+            }
+        }
     }
 }

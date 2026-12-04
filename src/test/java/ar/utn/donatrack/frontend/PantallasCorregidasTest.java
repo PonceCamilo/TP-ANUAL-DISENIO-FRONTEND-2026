@@ -476,7 +476,11 @@ class PantallasCorregidasTest {
         when(donaciones.paginaDeDonantes(any(), any(), org.mockito.ArgumentMatchers.anyInt()))
                 .thenReturn(new ar.utn.donatrack.frontend.donaciones.services.Pagina(List.of(), 1, 0, 0));
 
-        mvc.perform(get("/admin/panel").sessionAttr(SesionUsuario.ATRIBUTO, sesion(SesionUsuario.ADMINISTRADOR)))
+        var sesionHttp = new org.springframework.mock.web.MockHttpSession();
+        sesionHttp.setAttribute(SesionUsuario.ATRIBUTO, sesion(SesionUsuario.ADMINISTRADOR));
+        mvc.perform(get("/notificaciones/no-leidas").session(sesionHttp))
+                .andExpect(status().isOk());
+        mvc.perform(get("/admin/panel").session(sesionHttp))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("class=\"badge-no-leidas\"")))
                 .andExpect(content().string(containsString("3 sin leer")))

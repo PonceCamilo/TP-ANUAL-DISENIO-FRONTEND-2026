@@ -444,44 +444,65 @@
     b.addEventListener('input', revisar);
   });
 
-  // ---- notificaciones en tiempo real (Entrega 7: gRPC Suscribir vía SSE) ---------
-  // Solo si hay sesión iniciada (el nav con la campanita existe) y el navegador
-  // soporta EventSource. Si el back no responde todavía, el propio EventSource
-  // reintenta solo (reconexión nativa), así que no hace falta nada más acá.
+  // ---- campanita: consulta pequeña, independiente de los datos de la pantalla ----
   var navConCampanita = document.querySelector('.nav-icono');
-  if (navConCampanita && window.EventSource) {
-    var fuente = new EventSource('/notificaciones/eventos');
+  var consultandoCampanita = false;
+  var actualizarCampanitaPendiente = false;
+  var fuente = null;
+
+  function conectarNotificaciones() {
+    if (!navConCampanita) return;
+    actualizarCampanita();
+    if (!window.EventSource || fuente) return;
+    fuente = new EventSource('/notificaciones/eventos');
     fuente.addEventListener('actualizacion', function () {
       actualizarCampanita();
-      // Para que la pantalla de notificaciones (si está abierta) refresque su lista,
-      // sin que este script tenga que conocerla.
       window.dispatchEvent(new CustomEvent('donatrack:notificacion'));
     });
   }
 
-  // Vuelve a pedir la página actual (misma URL, GET normal) y actualiza solo el
-  // numerito de la campanita con lo que venga, sin recargar nada más.
-  function actualizarCampanita() {
-    fetch(window.location.pathname, { headers: { 'X-Requested-With': 'fetch' } })
-      .then(function (r) { return r.ok ? r.text() : null; })
-      .then(function (html) {
-        if (!html) return;
-        var recibido = new DOMParser().parseFromString(html, 'text/html');
-        var contenedor = document.querySelector('.nav-icono');
-        var actual = document.querySelector('.badge-no-leidas');
-        var nuevo = recibido.querySelector('.badge-no-leidas');
-        if (!contenedor) return;
-        if (nuevo && actual) {
-          actual.textContent = nuevo.textContent;
-          actual.setAttribute('aria-label', nuevo.getAttribute('aria-label'));
-        } else if (nuevo && !actual) {
-          contenedor.insertAdjacentHTML('beforeend', nuevo.outerHTML);
-        } else if (!nuevo && actual) {
-          actual.remove();
-        }
-      })
-      .catch(function () { /* sin red o sesión vencida: no rompemos nada, se corrige en la próxima */ });
+  async function actualizarCampanita() {
+    if (!navConCampanita) return;
+    if (consultandoCampanita) {
+      actualizarCampanitaPendiente = true;
+      return;
+    }
+    consultandoCampanita = true;
+    try {
+      var respuesta = await fetch('/notificaciones/no-leidas', { cache: 'no-store' });
+      if (!respuesta.ok) return;
+      var datos = await respuesta.json();
+      if (!Number.isFinite(datos.cantidad) || datos.cantidad < 0) return;
+      var actual = navConCampanita.querySelector('.badge-no-leidas');
+      if (datos.cantidad === 0) {
+        if (actual) actual.remove();
+        return;
+      }
+      if (!actual) {
+        actual = document.createElement('span');
+        actual.className = 'badge-no-leidas';
+        navConCampanita.appendChild(actual);
+      }
+      actual.textContent = datos.cantidad > 99 ? '99+' : String(datos.cantidad);
+      actual.setAttribute('aria-label', datos.cantidad + ' sin leer');
+    } catch (e) {
+      // Una falla conserva el último contador, sin bloquear la navegación.
+    } finally {
+      consultandoCampanita = false;
+      if (actualizarCampanitaPendiente) {
+        actualizarCampanitaPendiente = false;
+        actualizarCampanita();
+      }
+    }
   }
+
+  conectarNotificaciones();
+  window.addEventListener('pagehide', function () {
+    if (fuente) { fuente.close(); fuente = null; }
+  });
+  window.addEventListener('pageshow', function (evento) {
+    if (evento.persisted) conectarNotificaciones();
+  });
 
   // ---- formularios con data-recordar: si falta o está mal un dato, no se pierde lo cargado ----
   // Al enviar se guarda lo escrito (nunca contraseñas, archivos ni campos ocultos). Si la
