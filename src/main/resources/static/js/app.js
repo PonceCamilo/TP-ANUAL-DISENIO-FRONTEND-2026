@@ -173,6 +173,15 @@
   // ---- desplegables: si la dirección apunta a uno (o a algo adentro), se abre ----
   // Ej.: al volver con un error de "Repartir", la página va a #dividir y el formulario
   // tiene que quedar a la vista.
+  document.querySelectorAll('[data-cancelar-estado]').forEach(function (boton) {
+    boton.addEventListener('click', function () {
+      var desplegable = boton.closest('details');
+      boton.closest('form').reset();
+      desplegable.open = false;
+      desplegable.querySelector('summary').focus();
+    });
+  });
+
   function abrirDesplegableDeLaDireccion() {
     if (!location.hash) return;
     var destino = document.getElementById(decodeURIComponent(location.hash.slice(1)));
