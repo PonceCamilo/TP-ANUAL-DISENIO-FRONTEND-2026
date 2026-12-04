@@ -3,7 +3,6 @@
 <body>
 <main id="contenido" tabindex="-1">
   <div class="contenedor">
-    <nav th:replace="~{donaciones/admin/fragmentos :: pestanias(${pestania})}"></nav>
     <nav class="migas" aria-label="Ruta"><a th:href="@{/admin/donantes}" data-carga><svg th:replace="~{comun/fragmentos/componentes :: ic('arrow-left')}"></svg>Donantes</a></nav>
     <div class="encabezado-pagina"><div><h1>Importar donantes desde un CSV</h1>
       <p>Para cargar de una vez a las personas que ya colaboraban antes de DonaTrack.</p></div></div>

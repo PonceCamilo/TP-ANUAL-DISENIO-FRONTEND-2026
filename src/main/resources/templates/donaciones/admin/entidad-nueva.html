@@ -3,7 +3,6 @@
 <body>
 <main id="contenido" tabindex="-1">
   <div class="contenedor">
-    <nav th:replace="~{donaciones/admin/fragmentos :: pestanias(${pestania})}"></nav>
     <nav class="migas" aria-label="Ruta"><a th:href="@{/admin/entidades}" data-carga><svg th:replace="~{comun/fragmentos/componentes :: ic('arrow-left')}"></svg>Entidades</a></nav>
     <div class="encabezado-pagina"><div><h1>Registrar una entidad beneficiaria</h1>
       <p>Con la ubicación, las donaciones que reciba aparecen en el mapa de la página de inicio.</p></div></div>
