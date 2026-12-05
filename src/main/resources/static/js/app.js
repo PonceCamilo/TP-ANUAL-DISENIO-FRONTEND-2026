@@ -280,7 +280,7 @@
       if (!conservar) texto.value = '';
       select.replaceChildren();
       var vacia = document.createElement('option');
-      vacia.value = ''; vacia.textContent = 'Elegí un subtipo';
+      vacia.value = ''; vacia.textContent = 'Elegí una subcategoría';
       select.appendChild(vacia);
       var opciones = elegido ? elegido.dataset.subtipos.split('|').filter(Boolean) : [];
       opciones.forEach(function (nombre) {
@@ -557,61 +557,125 @@
     if (evento.persisted) conectarNotificaciones();
   });
 
-  // ---- selección paginada de donantes, sin cargar el padrón completo ----
+  // ---- emails de donantes: desplegable y búsqueda exacta en el mismo campo ----
   var selectorDonantes = document.querySelector('[data-selector-donantes]');
   if (selectorDonantes) {
-    var donanteSelect = selectorDonantes.querySelector('select');
+    var emailDonante = selectorDonantes.querySelector('[data-donante-email]');
+    var idDonante = selectorDonantes.querySelector('[data-donante-id]');
+    var emailsDonantes = selectorDonantes.querySelector('datalist');
     var anteriorDonantes = selectorDonantes.querySelector('[data-donantes-anterior]');
     var siguienteDonantes = selectorDonantes.querySelector('[data-donantes-siguiente]');
     var paginaDonantes = selectorDonantes.querySelector('[data-donantes-pagina]');
     var avisoDonantes = selectorDonantes.querySelector('[data-aviso-donantes]');
     var paginaActualDonantes = 1;
     var totalPaginasDonantes = Number(selectorDonantes.dataset.totalPaginas || 1);
+    var emailsConocidos = new Map();
+    var consultaEmail = 0;
+    var demoraEmail;
+    var buscandoEmail = null;
     var cargandoDonantes = false;
+    function emailNormalizado(valor) { return valor.trim().toLowerCase(); }
+    Array.prototype.forEach.call(emailsDonantes.options, function (opcion) {
+      emailsConocidos.set(emailNormalizado(opcion.value), opcion.dataset.id);
+    });
+    function elegirEmailConocido() {
+      idDonante.value = emailsConocidos.get(emailNormalizado(emailDonante.value)) || '';
+      return !!idDonante.value;
+    }
+    function agregarEmails(donantes, reemplazar) {
+      if (reemplazar) emailsDonantes.replaceChildren();
+      donantes.forEach(function (d) {
+        if (!d.email || d.estado === 'BLOQUEADO') return;
+        var email = emailNormalizado(d.email);
+        emailsConocidos.set(email, String(d.id));
+        if (Array.prototype.some.call(emailsDonantes.options, function (o) { return emailNormalizado(o.value) === email; })) return;
+        var opcion = document.createElement('option');
+        opcion.value = d.email; opcion.dataset.id = d.id;
+        emailsDonantes.appendChild(opcion);
+      });
+    }
+    async function buscarEmail() {
+      if (elegirEmailConocido()) return true;
+      if (!emailDonante.value || !emailDonante.validity.valid) return false;
+      var email = emailNormalizado(emailDonante.value);
+      var numero = ++consultaEmail;
+      if (buscandoEmail) buscandoEmail.abort();
+      buscandoEmail = new AbortController();
+      avisoDonantes.textContent = 'Buscando email.';
+      try {
+        var respuesta = await fetch('/admin/donaciones/donantes?email=' + encodeURIComponent(email),
+          { cache: 'no-store', signal: buscandoEmail.signal });
+        if (!respuesta.ok) throw new Error('No disponible');
+        var datos = await respuesta.json();
+        if (!Array.isArray(datos.contenido)) throw new Error('Respuesta inválida');
+        if (numero !== consultaEmail || emailNormalizado(emailDonante.value) !== email) return false;
+        var persona = datos.contenido.find(function (d) { return emailNormalizado(d.email || '') === email; });
+        if (!persona || persona.estado === 'BLOQUEADO') {
+          var mensaje = persona ? 'No se pueden registrar donaciones para esta cuenta bloqueada.' : 'No encontramos una persona donante con ese email.';
+          emailDonante.setCustomValidity(mensaje);
+          avisoDonantes.textContent = mensaje;
+          return false;
+        }
+        agregarEmails([persona], false);
+        elegirEmailConocido();
+        avisoDonantes.textContent = 'Email de donante seleccionado.';
+        return true;
+      } catch (e) {
+        if (numero === consultaEmail && e.name !== 'AbortError') avisoDonantes.textContent = 'No pudimos buscar ese email. Volvé a intentarlo.';
+        return false;
+      }
+    }
+    function actualizarEmail() {
+      ++consultaEmail;
+      clearTimeout(demoraEmail);
+      if (buscandoEmail) buscandoEmail.abort();
+      idDonante.value = '';
+      emailDonante.setCustomValidity('');
+      avisoDonantes.textContent = '';
+      if (elegirEmailConocido()) return;
+      if (emailDonante.value && emailDonante.validity.valid) demoraEmail = setTimeout(buscarEmail, 300);
+    }
+    emailDonante.addEventListener('input', actualizarEmail);
+    emailDonante.addEventListener('change', actualizarEmail);
+    // Se valida la selección antes de que el indicador global deshabilite Guardar.
+    selectorDonantes.closest('form').addEventListener('submit', async function (evento) {
+      if (elegirEmailConocido()) return;
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      clearTimeout(demoraEmail);
+      var formulario = evento.currentTarget;
+      var boton = evento.submitter;
+      if (await buscarEmail()) formulario.requestSubmit(boton || undefined);
+      else emailDonante.reportValidity();
+    }, true);
     async function cargarDonantes(destino) {
       if (cargandoDonantes || destino < 1 || destino > totalPaginasDonantes) return;
       cargandoDonantes = true;
-      anteriorDonantes.disabled = true;
-      siguienteDonantes.disabled = true;
-      avisoDonantes.textContent = 'Cargando personas donantes…';
+      if (anteriorDonantes) anteriorDonantes.disabled = true;
+      if (siguienteDonantes) siguienteDonantes.disabled = true;
+      avisoDonantes.textContent = 'Cargando emails.';
       try {
         var respuesta = await fetch('/admin/donaciones/donantes?page=' + destino, { cache: 'no-store' });
         if (!respuesta.ok) throw new Error('No disponible');
         var datos = await respuesta.json();
         if (!Array.isArray(datos.contenido) || !Number.isInteger(datos.pagina)) throw new Error('Respuesta inválida');
-        var seleccionado = donanteSelect.value;
-        var opcionSeleccionada = donanteSelect.options[donanteSelect.selectedIndex];
-        var conservar = opcionSeleccionada && opcionSeleccionada.cloneNode(true);
-        donanteSelect.replaceChildren();
-        var vacia = document.createElement('option');
-        vacia.value = ''; vacia.textContent = 'Elegí una persona donante';
-        donanteSelect.appendChild(vacia);
-        datos.contenido.forEach(function (d) {
-          var opcion = document.createElement('option');
-          opcion.value = d.id;
-          opcion.textContent = d.nombreVisible + ' · ' + d.tipoDocumento + ' ' + d.numeroDocumento
-            + (d.estado === 'BLOQUEADO' ? ' (Bloqueada)' : '');
-          opcion.disabled = d.estado === 'BLOQUEADO';
-          donanteSelect.appendChild(opcion);
-        });
-        if (seleccionado && conservar && !datos.contenido.some(function (d) { return String(d.id) === seleccionado; })) {
-          donanteSelect.appendChild(conservar);
-        }
-        donanteSelect.value = seleccionado;
+        agregarEmails(datos.contenido, true);
         paginaActualDonantes = datos.pagina;
         totalPaginasDonantes = datos.totalPaginas;
-        paginaDonantes.textContent = 'Página ' + datos.pagina + ' de ' + datos.totalPaginas;
+        if (paginaDonantes) paginaDonantes.textContent = 'Página ' + datos.pagina + ' de ' + datos.totalPaginas;
         avisoDonantes.textContent = '';
       } catch (e) {
-        avisoDonantes.textContent = 'No pudimos cargar esa página. Volvé a intentarlo.';
+        avisoDonantes.textContent = 'No pudimos cargar los emails. Volvé a intentarlo.';
       } finally {
         cargandoDonantes = false;
-        anteriorDonantes.disabled = paginaActualDonantes <= 1;
-        siguienteDonantes.disabled = paginaActualDonantes >= totalPaginasDonantes;
+        if (anteriorDonantes) anteriorDonantes.disabled = paginaActualDonantes <= 1;
+        if (siguienteDonantes) siguienteDonantes.disabled = paginaActualDonantes >= totalPaginasDonantes;
       }
     }
     if (anteriorDonantes) anteriorDonantes.addEventListener('click', function () { cargarDonantes(paginaActualDonantes - 1); });
     if (siguienteDonantes) siguienteDonantes.addEventListener('click', function () { cargarDonantes(paginaActualDonantes + 1); });
+    // También resuelve el email recuperado al volver de un error de validación.
+    setTimeout(actualizarEmail, 0);
   }
 
   // ---- formularios con data-recordar: si falta o está mal un dato, no se pierde lo cargado ----

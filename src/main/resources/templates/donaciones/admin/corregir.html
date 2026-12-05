@@ -20,12 +20,12 @@
       </div>
 
       <fieldset class="campo">
-        <legend>Tipo de donación <span class="requerido" aria-hidden="true">*</span></legend>
+        <legend>Categoría <span class="requerido" aria-hidden="true">*</span></legend>
         <div th:replace="~{donaciones/fragmentos-formulario :: chips('subcategoria', ${tipo})}"></div>
       </fieldset>
 
       <div data-muestra-si="subcategoria=Otro" th:hidden="${tipo != 'Otro'}"><div class="campo">
-        <label for="subcategoriaOtra">¿Qué tipo es? <span class="requerido" aria-hidden="true">*</span></label>
+        <label for="subcategoriaOtra">¿Qué categoría es? <span class="requerido" aria-hidden="true">*</span></label>
         <input id="subcategoriaOtra" name="subcategoriaOtra" maxlength="60" placeholder="Ej.: Equipo de pesca"
                required th:disabled="${tipo != 'Otro'}" pattern=".*\S.*" th:value="${correccion.subcategoriaOtra}">
       </div></div>

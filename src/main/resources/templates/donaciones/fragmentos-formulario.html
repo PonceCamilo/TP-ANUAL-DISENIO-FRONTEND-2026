@@ -68,16 +68,16 @@
 <!-- El subtipo se habilita después de elegir el tipo; Otro permite escribirlo. -->
 <div th:fragment="subtipos(id, nombre, nombreOtro, tipo, elegido, otro)" data-selector-subtipos hidden>
   <div class="campo" data-subtipo-opciones>
-    <label th:for="${id}">Subtipo <span class="requerido" aria-hidden="true">*</span></label>
+    <label th:for="${id}">Subcategoría <span class="requerido" aria-hidden="true">*</span></label>
     <select th:id="${id}" th:name="${nombre}" data-subtipo required disabled>
-      <option value="">Elegí un subtipo</option>
+      <option value="">Elegí una subcategoría</option>
       <option th:each="s : ${@subtipos.para(tipo)}" th:value="${s}" th:text="${s}" th:selected="${s == elegido}"></option>
     </select>
   </div>
   <div class="campo" data-subtipo-otro hidden>
-    <label th:for="${id + '-otro'}">¿Qué subtipo es? <span class="requerido" aria-hidden="true">*</span></label>
+    <label th:for="${id + '-otro'}">¿Qué subcategoría es? <span class="requerido" aria-hidden="true">*</span></label>
     <input th:id="${id + '-otro'}" th:name="${nombreOtro}" th:value="${otro}" data-subtipo-texto
-           maxlength="60" placeholder="Escribí el subtipo" pattern=".*\S.*" required disabled>
+           maxlength="60" placeholder="Escribí la subcategoría" pattern=".*\S.*" required disabled>
   </div>
 </div>
 </body>

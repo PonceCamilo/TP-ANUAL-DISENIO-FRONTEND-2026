@@ -28,11 +28,11 @@ public class Subtipos {
     public String resolver(String tipo, String subtipo, String otro) {
         // Compatibilidad con pedidos anteriores al selector de subtipos.
         if (subtipo == null) return null;
-        if (subtipo.isBlank()) throw new IllegalArgumentException("Elegí el subtipo.");
-        if (!para(tipo).contains(subtipo)) throw new IllegalArgumentException("El subtipo no corresponde al tipo elegido.");
+        if (subtipo.isBlank()) throw new IllegalArgumentException("Elegí la subcategoría.");
+        if (!para(tipo).contains(subtipo)) throw new IllegalArgumentException("La subcategoría no corresponde a la categoría elegida.");
         if (!"Otro".equals(subtipo)) return subtipo;
-        if (otro == null || otro.isBlank()) throw new IllegalArgumentException("Indicá qué subtipo es al elegir Otro.");
-        if (otro.strip().length() > 60) throw new IllegalArgumentException("El subtipo puede tener hasta 60 caracteres.");
+        if (otro == null || otro.isBlank()) throw new IllegalArgumentException("Indicá qué subcategoría es al elegir Otro.");
+        if (otro.strip().length() > 60) throw new IllegalArgumentException("La subcategoría puede tener hasta 60 caracteres.");
         return otro.strip();
     }
 

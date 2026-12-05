@@ -7,13 +7,13 @@
         <input id="nombre" name="nombre" required maxlength="80" placeholder="Ej.: Frazadas">
       </div>
       <fieldset class="campo">
-        <legend class="fila">Tipo <span class="requerido" aria-hidden="true">*</span>
-          <span th:replace="~{comun/fragmentos/componentes :: ayuda('tipo-bien', 'Es el mismo tipo que eligen los donantes. Con él te mostramos las donaciones que te sirven.')}"></span></legend>
+        <legend class="fila">Categoría <span class="requerido" aria-hidden="true">*</span>
+          <span th:replace="~{comun/fragmentos/componentes :: ayuda('tipo-bien', 'Es la misma categoría que eligen los donantes. Con ella agrupamos los bienes; la subcategoría indica qué necesitás.')}"></span></legend>
         <div th:replace="~{donaciones/fragmentos-formulario :: chips('subcategoria', null)}"></div>
       </fieldset>
       <div data-muestra-si="subcategoria=Otro" hidden>
         <div class="campo">
-          <label for="subcategoriaOtra">¿Qué tipo es? <span class="requerido" aria-hidden="true">*</span></label>
+          <label for="subcategoriaOtra">¿Qué categoría es? <span class="requerido" aria-hidden="true">*</span></label>
           <input id="subcategoriaOtra" name="subcategoriaOtra" maxlength="60" placeholder="Ej.: Equipo de pesca"
                  required disabled pattern=".*\S.*">
         </div>

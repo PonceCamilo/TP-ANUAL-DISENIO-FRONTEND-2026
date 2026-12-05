@@ -6,7 +6,7 @@
     <nav th:replace="~{donaciones/admin/fragmentos :: pestanias(${pestania})}"></nav>
     <nav class="migas" aria-label="Ruta"><a th:href="@{/admin/donaciones}" data-carga><svg th:replace="~{comun/fragmentos/componentes :: ic('arrow-left')}"></svg>Donaciones</a></nav>
     <div class="encabezado-pagina"><div><h1>Registrar una donación</h1>
-      <p>A nombre de una persona donante ya registrada, por ejemplo si la entregó en el depósito.</p></div></div>
+      <p>A nombre de una persona donante ya registrada.</p></div></div>
 
     <form class="formulario" method="post" th:action="@{/admin/donaciones/nueva}" data-carga data-recordar>
       <div class="campo">
@@ -15,13 +15,15 @@
       </div>
 
       <div class="campo" data-selector-donantes th:attr="data-total-paginas=${paginaDonantes.totalPaginas}">
-        <label for="idDonante">Persona donante <span class="requerido" aria-hidden="true">*</span></label>
-        <select id="idDonante" name="idDonante" required aria-describedby="donante-ayuda">
-          <option value="">Elegí una persona donante</option>
-          <option th:each="d : ${donantes}" th:value="${d.id}"
-                  th:disabled="${d['estado'] == 'BLOQUEADO'}"
-                  th:text="${d.nombreVisible} + ' · ' + ${d.tipoDocumento} + ' ' + ${d.numeroDocumento} + (${d['estado'] == 'BLOQUEADO'} ? ' (Bloqueada)' : '')">Ana Pérez · DNI 30111222</option>
-        </select>
+        <label for="emailDonante">Persona donante <span class="requerido" aria-hidden="true">*</span></label>
+        <input id="emailDonante" name="emailDonante" type="email" list="emails-donantes" required
+               autocomplete="off" placeholder="Elegí o escribí el email del donante" aria-describedby="email-donante-ayuda donante-ayuda" data-donante-email>
+        <input type="hidden" name="idDonante" data-donante-id>
+        <datalist id="emails-donantes">
+          <option th:each="d : ${donantes}" th:if="${d.estado != 'BLOQUEADO'}"
+                  th:value="${d.email}" th:attr="data-id=${d.id}"></option>
+        </datalist>
+        <p id="email-donante-ayuda" class="ayuda">Elegí un email de la lista o escribí el email completo para buscarlo.</p>
         <div class="fila" th:if="${paginaDonantes.totalPaginas > 1}" data-paginacion-donantes>
           <button type="button" class="btn btn-secundario btn-chico" data-donantes-anterior disabled>Anterior</button>
           <span class="suave chico" data-donantes-pagina th:text="'Página 1 de ' + ${paginaDonantes.totalPaginas}">Página 1</span>
@@ -32,12 +34,12 @@
       </div>
 
       <fieldset class="campo">
-        <legend>Tipo de donación <span class="requerido" aria-hidden="true">*</span></legend>
+        <legend>Categoría <span class="requerido" aria-hidden="true">*</span></legend>
         <div th:replace="~{donaciones/fragmentos-formulario :: chips('subcategoria', null)}"></div>
       </fieldset>
 
       <div data-muestra-si="subcategoria=Otro" hidden><div class="campo">
-        <label for="subcategoriaOtra">¿Qué tipo es? <span class="requerido" aria-hidden="true">*</span></label>
+        <label for="subcategoriaOtra">¿Qué categoría es? <span class="requerido" aria-hidden="true">*</span></label>
         <input id="subcategoriaOtra" name="subcategoriaOtra" maxlength="60" placeholder="Ej.: Equipo de pesca"
                required disabled pattern=".*\S.*">
       </div></div>

@@ -206,7 +206,7 @@ final class FormularioDonacion {
     private static String validarBien(CargaDeDonacion.Bien bien, int numero) {
         String donde = "En el bien " + numero + ", ";
         if (bien == null || bien.getSubcategoria() == null || bien.getSubcategoria().isBlank()) {
-            return donde + "elegí el tipo de donación.";
+            return donde + "elegí la categoría de la donación.";
         }
         try {
             new Subtipos().resolver(bien.getSubcategoria(), bien.getSubtipo(), bien.getSubtipoOtro());
@@ -215,7 +215,7 @@ final class FormularioDonacion {
         }
         boolean otro = "Otro".equals(bien.getSubcategoria());
         if (otro && (bien.getSubcategoriaOtra() == null || bien.getSubcategoriaOtra().isBlank())) {
-            return donde + "indicá qué tipo es.";
+            return donde + "indicá qué categoría es.";
         }
         if (bien.getSubcategoriaOtra() != null && bien.getSubcategoriaOtra().trim().length() > 60) {
             return donde + "el tipo puede tener hasta 60 caracteres.";

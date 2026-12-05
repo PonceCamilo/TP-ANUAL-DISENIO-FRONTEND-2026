@@ -4,7 +4,7 @@
 <main id="contenido" tabindex="-1">
   <div class="contenedor">
     <nav class="migas" aria-label="Ruta"><a th:href="@{/donante/panel}" data-carga><svg th:replace="~{comun/fragmentos/componentes :: ic('arrow-left')}"></svg>Inicio</a></nav>
-    <div class="encabezado-pagina"><div><h1>¿Qué querés donar?</h1><p>Un título para todo el envío y, en cada bien, el tipo y la cantidad.</p></div></div>
+    <div class="encabezado-pagina"><div><h1>¿Qué querés donar?</h1><p>Un título para todo el envío y, en cada bien, la categoría, la subcategoría y la cantidad.</p></div></div>
 
     <div class="banner banner-info" data-descartable="donar">
       <svg th:replace="~{comun/fragmentos/componentes :: ic('info')}"></svg>
@@ -28,13 +28,13 @@
           </div>
 
           <fieldset class="campo">
-            <legend>Tipo de donación <span class="requerido" aria-hidden="true">*</span></legend>
+            <legend>Categoría <span class="requerido" aria-hidden="true">*</span></legend>
             <div th:replace="~{donaciones/fragmentos-formulario :: chips(|bienes[${stat.index}].subcategoria|, ${bien.subcategoria})}"></div>
           </fieldset>
 
           <div data-muestra-si="subcategoria=Otro" th:hidden="${bien.subcategoria != 'Otro'}">
             <div class="campo">
-              <label th:for="|subcategoriaOtra-${stat.index}|">¿Qué tipo es? <span class="requerido" aria-hidden="true">*</span></label>
+              <label th:for="|subcategoriaOtra-${stat.index}|">¿Qué categoría es? <span class="requerido" aria-hidden="true">*</span></label>
               <input th:id="|subcategoriaOtra-${stat.index}|" th:name="|bienes[${stat.index}].subcategoriaOtra|"
                      th:value="${bien.subcategoriaOtra}" maxlength="60" placeholder="Ej.: Equipo de pesca"
                      pattern=".*\S.*" required th:disabled="${bien.subcategoria != 'Otro'}">

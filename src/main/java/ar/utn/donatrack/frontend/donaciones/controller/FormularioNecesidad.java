@@ -24,7 +24,7 @@ final class FormularioNecesidad {
         // donación comparando estas subcategorías.
         boolean esOtroTipo = "Otro".equals(subcategoria);
         if (esOtroTipo && (subcategoriaOtra == null || subcategoriaOtra.isBlank())) {
-            throw new IllegalArgumentException("Indicá qué tipo de cosa necesitás al elegir Otro.");
+            throw new IllegalArgumentException("Indicá qué categoría necesitás al elegir Otro.");
         }
         String unidadElegida = unidad == null || unidad.isBlank() ? Categorias.UNIDADES : unidad.strip();
         String unidadIncoherente = new Categorias().errorDeUnidad(esOtroTipo ? subcategoriaOtra : subcategoria, unidadElegida);

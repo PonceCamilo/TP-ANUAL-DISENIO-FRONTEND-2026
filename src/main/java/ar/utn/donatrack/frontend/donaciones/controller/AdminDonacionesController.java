@@ -378,7 +378,7 @@ public class AdminDonacionesController {
     @GetMapping("/nueva")
     public String nueva(Model model) {
         var pagina = api.paginaDeDonantes(null, null, 1);
-        model.addAttribute("donantes", Administracion.conNombre(pagina.getContenido()));
+        model.addAttribute("donantes", emailsParaSeleccionar(pagina.getContenido()));
         model.addAttribute("paginaDonantes", pagina);
         model.addAttribute("pestania", "donaciones");
         return "donaciones/admin/donacion-nueva";
@@ -386,10 +386,17 @@ public class AdminDonacionesController {
 
     @GetMapping("/donantes")
     @org.springframework.web.bind.annotation.ResponseBody
-    public Map<String, Object> donantesParaSeleccionar(@RequestParam(defaultValue = "1") int page) {
-        var pagina = api.paginaDeDonantes(null, null, page);
-        return Map.of("contenido", Administracion.conNombre(pagina.getContenido()),
+    public Map<String, Object> donantesParaSeleccionar(@RequestParam(defaultValue = "1") int page,
+                                                      @RequestParam(required = false) String email) {
+        var pagina = api.paginaDeDonantes(null, email == null || email.isBlank() ? null : email.strip(), page);
+        return Map.of("contenido", emailsParaSeleccionar(pagina.getContenido()),
                 "pagina", pagina.getNumero(), "totalPaginas", pagina.getTotalPaginas());
+    }
+
+    private static List<Map<String, Object>> emailsParaSeleccionar(List<Map<String, Object>> donantes) {
+        return donantes.stream().filter(d -> !Mapas.texto(d, "email").isBlank())
+                .map(d -> Map.<String, Object>of("id", d.get("id"), "email", Mapas.texto(d, "email"),
+                        "estado", Mapas.texto(d, "estado"))).toList();
     }
 
     @PostMapping("/nueva")

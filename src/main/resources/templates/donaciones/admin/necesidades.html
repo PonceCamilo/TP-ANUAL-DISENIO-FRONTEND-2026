@@ -12,7 +12,7 @@
 
     <form method="get" th:action="@{/admin/entidades/necesidades}" class="filtros" aria-label="Filtrar necesidades" data-autoenviar>
       <div class="campo">
-        <label for="subcategoria">Subtipo</label>
+        <label for="subcategoria">Subcategoría</label>
         <select id="subcategoria" name="subcategoria">
           <option value="" th:selected="${#strings.isEmpty(subcategoria)}">Todos</option>
           <option th:each="s : ${subcategorias}" th:value="${s}" th:text="${s}"

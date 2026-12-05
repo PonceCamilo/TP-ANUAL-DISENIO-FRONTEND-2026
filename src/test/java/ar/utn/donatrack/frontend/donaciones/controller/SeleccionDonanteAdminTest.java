@@ -16,12 +16,14 @@ class SeleccionDonanteAdminTest {
     private static class Api extends DonacionesApi {
         UUID consultado;
         int paginaPedida;
+        String emailBuscado;
         Map<String, Object> cuerpo;
         Map<String, Object> persona = Map.of("nombre", "Ana", "apellido", "Pérez");
         Api() { super(null, new FrontendProperties(new FrontendProperties.Servicios("http://donaciones", null, null, null, null))); }
         @Override public Pagina paginaDeDonantes(String estado, String email, int pagina) {
             paginaPedida = pagina;
-            return new Pagina(List.of(Map.of("id", UUID.randomUUID().toString(), "nombre", "Ana", "apellido", "Pérez")), pagina, 1000, 20000);
+            emailBuscado = email;
+            return new Pagina(List.of(Map.of("id", UUID.randomUUID().toString(), "nombre", "Ana", "apellido", "Pérez", "email", "ana@example.test", "estado", "ACTIVO")), pagina, 1000, 20000);
         }
         @Override public Map<String, Object> donante(UUID id) { consultado = id; return persona; }
         @Override public UUID buscarDonante(String email) { throw new AssertionError("No se debe buscar por email"); }
@@ -29,14 +31,23 @@ class SeleccionDonanteAdminTest {
     }
 
     @Test
-    void elFormularioSoloCargaUnaPaginaYPresentaLosNombres() {
+    void elFormularioSoloCargaUnaPaginaYPresentaSoloEmails() {
         var api = new Api();
         var model = new ExtendedModelMap();
         assertThat(new AdminDonacionesController(api).nueva(model)).isEqualTo("donaciones/admin/donacion-nueva");
         assertThat(api.paginaPedida).isEqualTo(1);
-        assertThat(model.get("donantes").toString()).contains("Ana Pérez");
-        assertThat(new AdminDonacionesController(api).donantesParaSeleccionar(2)).containsEntry("pagina", 2);
+        assertThat(model.get("donantes").toString()).contains("ana@example.test").doesNotContain("Ana Pérez", "nombreVisible", "numeroDocumento");
+        assertThat(new AdminDonacionesController(api).donantesParaSeleccionar(2, null)).containsEntry("pagina", 2);
         assertThat(api.paginaPedida).isEqualTo(2);
+    }
+
+    @Test
+    void buscaPorEmailCompletoSinRecorrerElPadron() {
+        var api = new Api();
+        var respuesta = new AdminDonacionesController(api).donantesParaSeleccionar(1, "  ana+donaciones@example.test  ");
+        assertThat(api.emailBuscado).isEqualTo("ana+donaciones@example.test");
+        assertThat(api.paginaPedida).isEqualTo(1);
+        assertThat(respuesta.get("contenido").toString()).doesNotContain("apellido", "nombreVisible", "numeroDocumento");
     }
 
     @Test
