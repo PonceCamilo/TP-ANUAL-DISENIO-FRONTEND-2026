@@ -8,6 +8,7 @@ import ar.utn.donatrack.frontend.donaciones.services.Candidatos;
 import ar.utn.donatrack.frontend.donaciones.services.Categorias;
 import ar.utn.donatrack.frontend.donaciones.services.DonacionesApi;
 import ar.utn.donatrack.frontend.donaciones.services.Pagina;
+import ar.utn.donatrack.frontend.donaciones.services.Subtipos;
 import ar.utn.donatrack.frontend.donaciones.services.Necesidades;
 import ar.utn.donatrack.frontend.donaciones.services.Transiciones;
 
@@ -47,9 +48,11 @@ public class AdminDonacionesController {
 
     private final DonacionesApi api;
     private final Categorias categorias = new Categorias();
+    private final Subtipos subtipos;
 
     public AdminDonacionesController(DonacionesApi api) {
         this.api = api;
+        this.subtipos = new Subtipos(api);
     }
 
     @GetMapping
@@ -182,7 +185,7 @@ public class AdminDonacionesController {
             return error(flash, "Solo se corrigen los datos de una donación que está en el depósito.", LISTADO + "/" + id);
         }
         if (!model.containsAttribute("correccion")) {
-            model.addAttribute("correccion", CorreccionDeDonacion.de(donacion, categorias));
+            model.addAttribute("correccion", CorreccionDeDonacion.de(donacion, categorias, subtipos));
         }
         model.addAttribute("donacion", donacion);
         model.addAttribute("tiposDelFormulario", categorias.tiposPara(((CorreccionDeDonacion) model.getAttribute("correccion")).getSubcategoria()));
@@ -342,6 +345,37 @@ public class AdminDonacionesController {
         model.addAttribute("pendientes", pendientes);
         model.addAttribute("pestania", "por-asignar");
         return "donaciones/admin/por-asignar";
+    }
+
+    /**
+     * Las subcategorías que se ofrecen al donar y al cargar necesidades, por categoría,
+     * con cuántas donaciones usan cada una. Las nuevas las agrega cualquiera eligiendo
+     * "Otro" dentro de una categoría; acá se borran las que sobran (una repetida, como
+     * "Agua" si ya estaba "Aguas": primero se corrigen sus donaciones y después se borra).
+     */
+    @GetMapping("/subcategorias")
+    public String subcategorias(Model model) {
+        Map<String, List<Map<String, Object>>> porCategoria = new LinkedHashMap<>();
+        for (Map<String, Object> subcategoria : api.subcategoriasDelCatalogo()) {
+            porCategoria.computeIfAbsent(Mapas.texto(subcategoria, "nombreCategoria"), c -> new ArrayList<>())
+                    .add(subcategoria);
+        }
+        model.addAttribute("porCategoria", porCategoria);
+        model.addAttribute("pestania", "subcategorias");
+        return "donaciones/admin/subcategorias";
+    }
+
+    @PostMapping("/subcategorias/{id}/borrar")
+    public String borrarSubcategoria(@PathVariable long id, @RequestParam(required = false) String nombre,
+                                     RedirectAttributes flash) {
+        String volver = LISTADO + "/subcategorias";
+        try {
+            api.borrarSubcategoria(id);
+        } catch (ApiException e) {
+            return error(flash, e.getMessage(), volver);
+        }
+        String cual = nombre == null || nombre.isBlank() ? "la subcategoría" : "«" + nombre.strip() + "»";
+        return exito(flash, "Borramos " + cual + " de la lista. Las donaciones que ya la usan no cambian.", volver);
     }
 
     @GetMapping("/despachos")

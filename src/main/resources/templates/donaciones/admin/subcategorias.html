@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{comun/fragmentos/base :: pagina('Subcategorías', ~{::main})}">
+<body>
+<main id="contenido" tabindex="-1">
+  <div class="contenedor">
+    <nav th:replace="~{donaciones/admin/fragmentos :: pestanias(${pestania})}"></nav>
+
+    <div class="encabezado-pagina">
+      <div><h1>Subcategorías</h1>
+        <p>Las que se ofrecen al donar y al cargar necesidades. Cuando alguien elige <em>Otro</em> y escribe una
+          nueva, se agrega sola. Si quedó una repetida (por ejemplo <em>Agua</em> y <em>Aguas</em>), corregí sus
+          donaciones desde el detalle de cada una y después borrala acá.</p></div>
+    </div>
+
+    <section class="tarjeta seccion" th:each="grupo : ${porCategoria}"
+             th:attr="aria-labelledby=${'cat-' + grupo.value[0].categoria}">
+      <div class="fila espaciado">
+        <h2 th:id="${'cat-' + grupo.value[0].categoria}" style="font-size: var(--t-lg); margin:0" th:text="${grupo.key}">Bebidas y líquidos</h2>
+        <a class="chico" th:href="@{/admin/donaciones(categoria=${grupo.value[0].categoria})}" data-carga>Ver sus donaciones</a>
+      </div>
+      <ul class="lista">
+        <li th:each="s : ${grupo.value}">
+          <div class="item">
+            <span class="item-cuerpo">
+              <span>
+                <span class="item-titulo" style="display:block" th:text="${s.nombre}">Aguas</span>
+                <span class="suave chico" th:text="${s.donaciones == 0} ? 'Ninguna donación la usa'
+                      : (${s.donaciones == 1} ? '1 donación la usa' : ${s.donaciones} + ' donaciones la usan')">3 donaciones la usan</span>
+              </span>
+            </span>
+            <details class="desplegable">
+              <summary class="btn btn-secundario">
+                <svg th:replace="~{comun/fragmentos/componentes :: ic('trash')}"></svg>Borrar</summary>
+              <form method="post" th:action="@{/admin/donaciones/subcategorias/{id}/borrar(id=${s.id})}" class="pila" style="margin-top: var(--s-3)">
+                <input type="hidden" name="nombre" th:value="${s.nombre}">
+                <p class="chico" style="margin:0">Deja de ofrecerse para elegir.
+                  <th:block th:if="${s.donaciones > 0}">Las donaciones que ya la usan la conservan: si era una repetida,
+                    corregilas antes.</th:block></p>
+                <button type="submit" class="btn btn-peligro"><svg th:replace="~{comun/fragmentos/componentes :: ic('trash')}"></svg>Sí, borrar</button>
+              </form>
+            </details>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <th:block th:if="${porCategoria.isEmpty()}">
+      <div th:replace="~{comun/fragmentos/componentes :: vacio('box', 'No hay subcategorías', 'Se agregan solas cuando alguien dona o carga una necesidad eligiendo Otro.', '/admin/donaciones', 'Ver las donaciones')}"></div>
+    </th:block>
+  </div>
+</main>
+</body>
+</html>

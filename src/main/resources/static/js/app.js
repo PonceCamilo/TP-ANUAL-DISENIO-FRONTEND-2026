@@ -291,7 +291,8 @@
       select.value = opciones.indexOf(valor) !== -1 ? valor : '';
       if (opciones.length === 1 && opciones[0] === 'Otro') select.value = 'Otro';
       bloque.hidden = !elegido;
-      opcionesBloque.hidden = tipo === 'Otro';
+      // En "Otro" solo hay lista si alguien ya agregó alguna; si no, se escribe directamente.
+      opcionesBloque.hidden = tipo === 'Otro' && opciones.length <= 1;
       select.disabled = !elegido;
       tipoAnterior = tipo;
       mostrarOtro();

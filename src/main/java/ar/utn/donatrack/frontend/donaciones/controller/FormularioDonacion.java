@@ -62,6 +62,9 @@ final class FormularioDonacion {
         String elegido = new Subtipos().resolver(tipo, subtipo, subtipoOtro);
         if (elegido != null) {
             bien.put("subcategoria", elegido);
+            // La categoría que se eligió: si la subcategoría es nueva ("Otro"), el servicio
+            // la agrega al catálogo en esa categoría y la próxima vez aparece en la lista.
+            bien.put("categoria", CATEGORIAS.de(tipoElegido(tipo, tipoOtro)).codigo());
             if (detalle == null || detalle.isBlank()) bien.put("descripcion", elegido);
         }
         return bien;

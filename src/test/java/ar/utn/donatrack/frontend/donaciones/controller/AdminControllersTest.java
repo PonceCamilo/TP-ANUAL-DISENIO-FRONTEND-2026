@@ -66,6 +66,37 @@ class AdminControllersTest {
         }
 
         @Test
+        @DisplayName("Subcategorías: se agrupan por categoría y borrar una vuelve a la lista con aviso")
+        void subcategorias() {
+            api.subcategoriasDelCatalogo = List.of(
+                    Map.of("id", 1, "nombre", "Agua", "categoria", "BEBIDAS", "nombreCategoria", "Bebidas y líquidos", "donaciones", 0),
+                    Map.of("id", 2, "nombre", "Aguas", "categoria", "BEBIDAS", "nombreCategoria", "Bebidas y líquidos", "donaciones", 3),
+                    Map.of("id", 3, "nombre", "Arroz", "categoria", "ALIMENTOS", "nombreCategoria", "Alimentos", "donaciones", 1));
+
+            assertThat(controller.subcategorias(model)).isEqualTo("donaciones/admin/subcategorias");
+            @SuppressWarnings("unchecked")
+            var porCategoria = (Map<String, List<Map<String, Object>>>) model.get("porCategoria");
+            assertThat(porCategoria).containsOnlyKeys("Bebidas y líquidos", "Alimentos");
+            assertThat(porCategoria.get("Bebidas y líquidos")).hasSize(2);
+
+            String destino = controller.borrarSubcategoria(1, "Agua", flash);
+            assertThat(destino).isEqualTo("redirect:/admin/donaciones/subcategorias");
+            assertThat(api.acciones).containsExactly("borrarSubcategoria 1");
+            assertThat((String) toast()).contains("«Agua»");
+        }
+
+        @Test
+        @DisplayName("Subcategorías: si el servicio rechaza el borrado, se muestra su mensaje")
+        void subcategoriaNoBorrada() {
+            api.falla = new ApiException("No existe la subcategoría 9 en el catálogo, o ya se borró.", 404);
+
+            controller.borrarSubcategoria(9, null, flash);
+
+            assertThat((String) toast()).contains("ya se borró");
+            assertThat(tipoDeToast()).isEqualTo("error");
+        }
+
+        @Test
         @DisplayName("Una categoría que no existe no se manda al servicio: se lista sin ese filtro")
         void categoriaInexistente() {
             controller.listado(null, "PESCA", null, null, false, 1, model);

@@ -1,51 +1,128 @@
 package ar.utn.donatrack.frontend.donaciones.services;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-/** El mismo catálogo de subcategorías para donar y para registrar necesidades. */
+/**
+ * Las subcategorías para elegir dentro de cada tipo, al donar, al corregir una donación
+ * y al registrar necesidades. Se usa desde las plantillas como @subtipos.
+ *
+ * Salen del catálogo de servicio-donaciones (GET /publico/categorias), que crece solo:
+ * si alguien elige "Otro" dentro de un tipo y escribe la subcategoría, el servicio la
+ * agrega y desde ahí aparece en la lista para todos. La administración borra las que
+ * sobran. Si el servicio no responde, se ofrecen las de siempre (PREDETERMINADAS).
+ */
 @Component("subtipos")
 public class Subtipos {
-    private static final Map<String, List<String>> OPCIONES = Map.of(
-            "Alimentos", List.of("Arroz", "Harina", "Huevos", "Polenta", "Carne", "Otro"),
-            "Bebidas", List.of("Leches", "Aguas", "Gaseosas", "Jugos", "Otro"),
-            "Medicamentos", List.of("Analgésicos", "Antiinflamatorios", "Antihistamínicos", "Antisépticos", "Otro"),
-            "Abrigo", List.of("Remeras", "Camperas", "Buzos", "Zapatillas", "Zapatos", "Otro"),
-            "Útiles escolares", List.of("Mochila", "Lápices", "Biromes", "Cartulinas", "Otro"),
-            "Higiene personal", List.of("Shampoo", "Acondicionador", "Cremas", "Jabones", "Otro"),
-            "Juguetes", List.of("Muñecos", "Pelotas", "Rompecabezas", "Juegos de mesa", "Bloques de construcción", "Otro"),
-            "Muebles", List.of("Sillas", "Mesas", "Camas", "Armarios", "Cajoneras", "Bibliotecas", "Otro"),
-            "Otro", List.of("Otro"));
 
-    public List<String> para(String tipo) {
-        if (tipo == null || tipo.isBlank()) return List.of();
-        if (OPCIONES.containsKey(tipo)) return OPCIONES.get(tipo);
-        // Una subcategoría guardada anteriormente también se puede corregir.
-        return List.of(tipo, "Otro");
+    private static final Logger log = LoggerFactory.getLogger(Subtipos.class);
+    private static final Categorias CATEGORIAS = new Categorias();
+    private static final String OTRO = "Otro";
+
+    /** Las de siempre, por código de categoría: si el servicio no responde, o en los tests. */
+    static final Map<String, List<String>> PREDETERMINADAS = Map.of(
+            "ALIMENTOS", List.of("Arroz", "Carne", "Harina", "Huevos", "Polenta"),
+            "BEBIDAS", List.of("Aguas", "Gaseosas", "Jugos", "Leches"),
+            "MEDICAMENTOS", List.of("Analgésicos", "Antihistamínicos", "Antiinflamatorios", "Antisépticos"),
+            "ROPA", List.of("Buzos", "Camperas", "Remeras", "Zapatillas", "Zapatos"),
+            "UTILES_ESCOLARES", List.of("Biromes", "Cartulinas", "Lápices", "Mochila"),
+            "HIGIENE", List.of("Acondicionador", "Cremas", "Jabones", "Shampoo"),
+            "JUGUETES", List.of("Bloques de construcción", "Juegos de mesa", "Muñecos", "Pelotas", "Rompecabezas"),
+            "MUEBLES", List.of("Armarios", "Bibliotecas", "Cajoneras", "Camas", "Mesas", "Sillas"),
+            "OTROS", List.of());
+
+    private final DonacionesApi api;
+
+    /** Con las de siempre, sin servicio (tests y validaciones que no dependen del catálogo). */
+    public Subtipos() {
+        this(null);
     }
 
+    @Autowired
+    public Subtipos(DonacionesApi api) {
+        this.api = api;
+    }
+
+    /**
+     * Las opciones de un tipo (el valor de su botón: "Bebidas", "Abrigo", "Otro"), en
+     * orden alfabético y con "Otro" al final para escribir una nueva. Un tipo que no es
+     * un botón (una subcategoría guardada antes de que existieran) se ofrece tal cual.
+     */
+    public List<String> para(String tipo) {
+        if (tipo == null || tipo.isBlank()) return List.of();
+        String codigo = codigoDelTipo(tipo);
+        if (codigo == null) {
+            // Una subcategoría guardada anteriormente también se puede corregir.
+            return List.of(tipo.strip(), OTRO);
+        }
+        List<String> opciones = new ArrayList<>(catalogo().getOrDefault(codigo, List.of()));
+        opciones.add(OTRO);
+        return opciones;
+    }
+
+    /**
+     * La opción de ese tipo que es la subcategoría guardada (sin distinguir mayúsculas
+     * ni acentos), si sigue en la lista.
+     */
+    public Optional<String> opcionIgualA(String tipo, String subcategoria) {
+        String buscada = Categorias.normalizar(subcategoria);
+        return para(tipo).stream().filter(s -> !OTRO.equals(s))
+                .filter(s -> Categorias.normalizar(s).equals(buscada)).findFirst();
+    }
+
+    /**
+     * Lo que se eligió: la subcategoría de la lista o, con "Otro", lo que se escribió.
+     * No hace falta que esté en la lista (puede haberse agregado recién); sí se rechaza
+     * una que se sabe de otro tipo, como Camperas dentro de Alimentos. El servicio
+     * vuelve a controlar con su catálogo completo.
+     *
+     * @return null si el formulario no trae subtipo (pedidos anteriores al selector)
+     */
     public String resolver(String tipo, String subtipo, String otro) {
         // Compatibilidad con pedidos anteriores al selector de subtipos.
         if (subtipo == null) return null;
         if (subtipo.isBlank()) throw new IllegalArgumentException("Elegí la subcategoría.");
-        if (!para(tipo).contains(subtipo)) throw new IllegalArgumentException("La subcategoría no corresponde a la categoría elegida.");
-        if (!"Otro".equals(subtipo)) return subtipo;
+        if (!OTRO.equals(subtipo)) {
+            if (esDeOtroTipo(tipo, subtipo)) {
+                throw new IllegalArgumentException("La subcategoría no corresponde a la categoría elegida.");
+            }
+            return subtipo.strip();
+        }
         if (otro == null || otro.isBlank()) throw new IllegalArgumentException("Indicá qué subcategoría es al elegir Otro.");
         if (otro.strip().length() > 60) throw new IllegalArgumentException("La subcategoría puede tener hasta 60 caracteres.");
+        if (esDeOtroTipo(tipo, otro)) {
+            throw new IllegalArgumentException("«" + otro.strip() + "» es de " + CATEGORIAS.de(otro).nombre()
+                    + ": elegí esa categoría y buscala en la lista.");
+        }
         return otro.strip();
     }
 
-    public String tipoDe(String subtipo) {
-        if (subtipo == null || "Otro".equals(subtipo)) return null;
-        return OPCIONES.entrySet().stream()
-                .filter(e -> e.getValue().stream().filter(s -> !"Otro".equals(s))
-                        .anyMatch(s -> Categorias.normalizar(s).equals(Categorias.normalizar(subtipo))))
-                .map(Map.Entry::getKey).findFirst().orElse(null);
+    /** El código de categoría de un tipo que es un botón (Bebidas → BEBIDAS), o null. */
+    private static String codigoDelTipo(String tipo) {
+        boolean esBoton = CATEGORIAS.tipos().stream().anyMatch(t -> t.valor().equals(tipo.strip()));
+        return esBoton ? CATEGORIAS.de(tipo).codigo() : null;
     }
 
-    public String nombreDe(String tipo, String subtipo) {
-        return para(tipo).stream().filter(s -> Categorias.normalizar(s).equals(Categorias.normalizar(subtipo)))
-                .findFirst().orElse(subtipo);
+    /** Si la copia del catálogo dice que esa subcategoría es de otra categoría que la del tipo. */
+    private static boolean esDeOtroTipo(String tipo, String subcategoria) {
+        Categorias.Categoria suya = CATEGORIAS.de(subcategoria);
+        return !suya.esOtros() && !suya.codigo().equals(CATEGORIAS.de(tipo).codigo());
+    }
+
+    private Map<String, List<String>> catalogo() {
+        if (api == null) return PREDETERMINADAS;
+        try {
+            Map<String, List<String>> leido = api.opcionesDeSubcategorias();
+            return leido.isEmpty() ? PREDETERMINADAS : leido;
+        } catch (RuntimeException e) {
+            log.warn("No se pudo leer el catálogo de subcategorías; se ofrecen las de siempre: {}", e.getMessage());
+            return PREDETERMINADAS;
+        }
     }
 }

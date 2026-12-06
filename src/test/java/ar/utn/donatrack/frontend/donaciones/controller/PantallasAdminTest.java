@@ -66,6 +66,8 @@ class PantallasAdminTest {
         api.paraDespachar = List.of();
         api.entidades = List.of();
         api.entidad = Map.of("id", UUID.randomUUID().toString(), "razonSocial", "Comedor Los Pibes");
+        api.opcionesDelCatalogo = Map.of();
+        api.subcategoriasDelCatalogo = List.of();
     }
 
     @Test
@@ -567,5 +569,43 @@ class PantallasAdminTest {
                     .andExpect(content().string(containsString("1 campaña")))
                     .andExpect(content().string(containsString("Eliminar Comedor Los Pibes")));
         }
+    }
+
+    @Test
+    @DisplayName("Subcategorías: lista por categoría, con cuántas donaciones las usan y el botón para borrar")
+    void pantallaDeSubcategorias() throws Exception {
+        api.subcategoriasDelCatalogo = List.of(
+                Map.of("id", 11, "nombre", "Agua", "categoria", "BEBIDAS", "nombreCategoria", "Bebidas y líquidos", "donaciones", 1),
+                Map.of("id", 12, "nombre", "Aguas", "categoria", "BEBIDAS", "nombreCategoria", "Bebidas y líquidos", "donaciones", 0));
+
+        mvc.perform(comoAdmin("/admin/donaciones/subcategorias"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Bebidas y líquidos")))
+                .andExpect(content().string(containsString("1 donación la usa")))
+                .andExpect(content().string(containsString("Ninguna donación la usa")))
+                .andExpect(content().string(containsString("/admin/donaciones/subcategorias/11/borrar")))
+                .andExpect(content().string(containsString("aria-current=\"page\"")));
+    }
+
+    @Test
+    @DisplayName("Corregir: las opciones salen del catálogo y, si la que tenía se borró, se avisa cuál era")
+    void correccionConElCatalogo() throws Exception {
+        api.opcionesDelCatalogo = Map.of("BEBIDAS", List.of("Aguas", "Agua tónica"));
+        Map<String, Object> donacion = new java.util.HashMap<>(DonacionesApiFalsa.donacion(UUID.randomUUID(), "EN_DEPOSITO"));
+        donacion.put("subcategoria", "Agua");
+        donacion.put("categoria", "BEBIDAS");
+        Map<String, Object> agua = new java.util.HashMap<>();
+        agua.put("descripcion", "Botellas");
+        agua.put("cantidad", 6);
+        agua.put("unidad", "litros");
+        agua.put("esNuevo", null);
+        agua.put("fechaVencimiento", "2027-03-01");
+        donacion.put("bienes", List.of(agua));
+        api.donacion = donacion;
+
+        mvc.perform(comoAdmin("/admin/donaciones/" + donacion.get("id") + "/corregir"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-subtipos=\"Aguas|Agua tónica|Otro\"")))
+                .andExpect(content().string(containsString("<strong>Agua</strong>, que ya no está en la lista")));
     }
 }

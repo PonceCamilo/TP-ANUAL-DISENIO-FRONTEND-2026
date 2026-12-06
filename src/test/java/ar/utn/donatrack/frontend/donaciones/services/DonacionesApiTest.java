@@ -66,10 +66,14 @@ class DonacionesApiTest {
             return Map.of("contenido", contenido, "totalPaginas", totalPaginas);
         }
 
+        /** Lo que devuelve lista() para cada URL (por ejemplo, las categorías con sus opciones). */
+        final Map<String, List<Map<String, Object>>> listas = new HashMap<>();
+
         @Override
         public List<Map<String, Object>> lista(String url, Object... variables) {
             pedidosComoLista++;
-            return List.of();
+            urlsPedidas.add(url);
+            return listas.getOrDefault(url, List.of());
         }
 
         /** Lo que devuelve leer(): por ejemplo, el catálogo de subcategorías. */
@@ -390,6 +394,40 @@ class DonacionesApiTest {
 
             assertThat(donaciones.donacionesHaciaEntidad(idEntidad)).hasSize(1);
             assertThat(api.variablesPedidas).containsExactly(idEntidad);
+        }
+    }
+
+    @Nested
+    @DisplayName("Catálogo de subcategorías")
+    class CatalogoDeSubcategorias {
+
+        @Test
+        @DisplayName("Lee las opciones de cada categoría y las reusa hasta que se guarda algo que puede agregar una")
+        void opcionesConCache() {
+            api.listas.put(BASE + "/publico/categorias", List.of(
+                    Map.of("codigo", "BEBIDAS", "opciones", List.of("Aguas", "Agua tónica")),
+                    Map.of("codigo", "OTROS", "opciones", List.of())));
+
+            assertThat(donaciones.opcionesDeSubcategorias())
+                    .containsEntry("BEBIDAS", List.of("Aguas", "Agua tónica"))
+                    .containsEntry("OTROS", List.of());
+            donaciones.opcionesDeSubcategorias();
+            assertThat(api.pedidosComoLista).as("la segunda vez sale de lo leído").isEqualTo(1);
+
+            donaciones.crearDonacion(Map.of());
+            donaciones.opcionesDeSubcategorias();
+            assertThat(api.pedidosComoLista).as("después de donar se vuelve a pedir").isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("La administración lista y borra subcategorías del catálogo")
+        void administracion() {
+            donaciones.subcategoriasDelCatalogo();
+            donaciones.borrarSubcategoria(7L);
+
+            assertThat(api.urlsPedidas).contains(BASE + "/subcategorias");
+            assertThat(api.envios).containsExactly("DELETE " + BASE + "/subcategorias/{id}");
+            assertThat(api.variablesPedidas).contains(7L);
         }
     }
 }

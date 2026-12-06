@@ -5,9 +5,12 @@ import ar.utn.donatrack.frontend.comun.config.FrontendProperties;
 import ar.utn.donatrack.frontend.comun.util.Mapas;
 
 import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -31,8 +34,15 @@ public class DonacionesApi {
     /** Elementos por página en las pantallas de administración. */
     public static final int TAMANIO_ADMINISTRACION = 20;
 
+    /** Cuánto se usa el catálogo de subcategorías leído antes de volver a pedirlo. */
+    static final Duration VIGENCIA_DEL_CATALOGO = Duration.ofSeconds(30);
+
     private final ApiClient api;
     private final String donaciones;
+
+    /** El último catálogo leído (código de categoría → subcategorías para elegir) y cuándo. */
+    private volatile Map<String, List<String>> catalogo;
+    private volatile Instant catalogoLeido = Instant.MIN;
 
     public DonacionesApi(ApiClient api, FrontendProperties props) {
         this.api = api;
@@ -93,6 +103,7 @@ public class DonacionesApi {
 
     public void crearDonacion(Map<String, Object> cuerpo) {
         api.enviar(HttpMethod.POST, donaciones + "/donaciones", cuerpo);
+        olvidarCatalogo();
     }
 
     /**
@@ -123,6 +134,7 @@ public class DonacionesApi {
     public void crearNecesidad(UUID entidadId, UUID campaniaId, Map<String, Object> cuerpo) {
         api.enviar(HttpMethod.POST,
                 donaciones + "/entidades/{e}/campanias/{c}/necesidades", cuerpo, entidadId, campaniaId);
+        olvidarCatalogo();
     }
 
     public void eliminarNecesidad(UUID entidadId, UUID campaniaId, UUID necesidadId) {
@@ -297,6 +309,60 @@ public class DonacionesApi {
      */
     public void corregirDonacion(UUID donacionId, Map<String, Object> cuerpo) {
         api.enviar(HttpMethod.PUT, donaciones + "/donaciones/{id}/datos", cuerpo, donacionId);
+        olvidarCatalogo();
+    }
+
+    // ── Catálogo de subcategorías ───────────────────────────────────────────────
+    // Lo que se ofrece para elegir al donar, al corregir y al cargar necesidades. Crece
+    // solo: al elegir "Otro" dentro de una categoría y escribir la subcategoría, el
+    // servicio la agrega. Por eso, después de guardar algo de eso, se vuelve a pedir.
+
+    /**
+     * Las subcategorías para elegir de cada categoría (código → nombres, en orden
+     * alfabético), de GET /publico/categorias. Se pide de nuevo cada 30 segundos o
+     * después de guardar una donación, una corrección o una necesidad.
+     *
+     * @throws RuntimeException si el servicio no responde y nunca se pudo leer
+     */
+    public Map<String, List<String>> opcionesDeSubcategorias() {
+        Map<String, List<String>> leido = catalogo;
+        if (leido != null && catalogoLeido.plus(VIGENCIA_DEL_CATALOGO).isAfter(Instant.now())) {
+            return leido;
+        }
+        try {
+            Map<String, List<String>> nuevo = new LinkedHashMap<>();
+            for (Map<String, Object> categoria : api.lista(donaciones + "/publico/categorias")) {
+                Object opciones = categoria.get("opciones");
+                nuevo.put(Mapas.texto(categoria, "codigo"), opciones instanceof List<?> nombres
+                        ? nombres.stream().map(String::valueOf).toList() : List.of());
+            }
+            catalogo = Map.copyOf(nuevo);
+            catalogoLeido = Instant.now();
+            return catalogo;
+        } catch (RuntimeException e) {
+            if (leido == null) {
+                throw e;
+            }
+            // Sin servicio se sigue con lo último leído, y se reintenta en 30 segundos.
+            catalogoLeido = Instant.now();
+            return leido;
+        }
+    }
+
+    /** Para que la próxima pantalla vea una subcategoría recién agregada. */
+    public void olvidarCatalogo() {
+        catalogoLeido = Instant.MIN;
+    }
+
+    /** Administración: las subcategorías del catálogo, con cuántas donaciones usan cada una. */
+    public List<Map<String, Object>> subcategoriasDelCatalogo() {
+        return api.lista(donaciones + "/subcategorias");
+    }
+
+    /** Administración: deja de ofrecerla. Las donaciones que ya la usan no cambian. */
+    public void borrarSubcategoria(long id) {
+        api.enviar(HttpMethod.DELETE, donaciones + "/subcategorias/{id}", null, id);
+        olvidarCatalogo();
     }
 
     public void cambiarEstadoDonante(UUID donanteId, String estado, String justificacion) {

@@ -14,7 +14,12 @@ final class FormularioNecesidad {
             String subtipo, String subtipoOtro) {
         String elegido = new ar.utn.donatrack.frontend.donaciones.services.Subtipos().resolver(subcategoria, subtipo, subtipoOtro);
         Map<String, Object> cuerpo = cuerpo(nombre, descripcion, subcategoria, subcategoriaOtra, cantidadObjetivo, tipo, periodo, unidad);
-        if (elegido != null) cuerpo.put("subcategoria", elegido);
+        if (elegido != null) {
+            cuerpo.put("subcategoria", elegido);
+            // Igual que al donar: una subcategoría nueva queda en el catálogo, en esta categoría.
+            boolean esOtroTipo = "Otro".equals(subcategoria);
+            cuerpo.put("categoria", new Categorias().de(esOtroTipo ? subcategoriaOtra : subcategoria).codigo());
+        }
         return cuerpo;
     }
 

@@ -31,6 +31,12 @@
       </div></div>
 
       <div th:replace="~{donaciones/fragmentos-formulario :: subtipos('subtipo', 'subtipo', 'subtipoOtro', ${tipo}, ${correccion.subtipo}, ${correccion.subtipoOtro})}"></div>
+      <th:block th:if="${correccion.subcategoriaAnterior != null}">
+        <p class="suave chico" style="margin-top:calc(-1 * var(--s-2))">
+          Tenía <strong th:text="${correccion.subcategoriaAnterior}">Agua</strong>, que ya no está en la lista:
+          elegí una de la lista, o <em>Otro</em> para escribirla.</p>
+        <input type="hidden" name="subcategoriaAnterior" th:value="${correccion.subcategoriaAnterior}">
+      </th:block>
 
       <fieldset class="campo bien-corregido" th:each="b, i : ${correccion.bienes}">
         <legend th:text="${correccion.bienes.size() > 1} ? 'Bien ' + ${i.count} : 'Bien'">Bien</legend>

@@ -157,6 +157,16 @@ public class Categorias {
     }
 
     /** Por código (ALIMENTOS). Null si no existe. */
+    /**
+     * El valor del botón de tipo de una categoría del servicio (BEBIDAS → "Bebidas",
+     * ROPA → "Abrigo", OTROS → "Otro"), o null si no hay ninguno.
+     */
+    public String valorDeCodigo(String codigo) {
+        return TIPOS.stream().map(Tipo::valor)
+                .filter(valor -> de(valor).codigo().equalsIgnoreCase(codigo == null ? "" : codigo.strip()))
+                .findFirst().orElse(null);
+    }
+
     public Categoria porCodigo(String codigo) {
         return TODAS.stream().filter(c -> c.codigo().equalsIgnoreCase(codigo == null ? "" : codigo.strip()))
                 .findFirst().orElse(null);
