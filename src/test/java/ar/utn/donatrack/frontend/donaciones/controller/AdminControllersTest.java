@@ -86,6 +86,60 @@ class AdminControllersTest {
         }
 
         @Test
+        @DisplayName("Subcategorías: las propuestas traen con cuáles de su categoría se pueden unificar, y las de "
+                + "la lista, las demás de su categoría")
+        void propuestas() {
+            api.opcionesDelCatalogo = Map.of("BEBIDAS", List.of("Agua", "Aguas"));
+            api.subcategoriasDelCatalogo = List.of(
+                    Map.of("id", 1, "nombre", "Agua", "categoria", "BEBIDAS", "nombreCategoria", "Bebidas y líquidos", "donaciones", 0));
+            api.propuestas = List.of(Map.of("id", 7, "nombre", "Agua de coco", "categoria", "BEBIDAS",
+                    "nombreCategoria", "Bebidas y líquidos", "estado", "PROPUESTA", "donaciones", 2, "necesidades", 0));
+
+            controller.subcategorias(model);
+
+            @SuppressWarnings("unchecked")
+            var propuestas = (List<Map<String, Object>>) model.get("propuestas");
+            assertThat(propuestas).singleElement().satisfies(p ->
+                    assertThat(p).containsEntry("nombre", "Agua de coco").containsEntry("existentes", List.of("Agua", "Aguas")));
+            @SuppressWarnings("unchecked")
+            var porCategoria = (Map<String, List<Map<String, Object>>>) model.get("porCategoria");
+            assertThat(porCategoria.get("Bebidas y líquidos").getFirst()).containsEntry("existentes", List.of("Aguas"));
+        }
+
+        @Test
+        @DisplayName("Subcategorías: aprobar una propuesta vuelve a donde estaba, con aviso")
+        void aprobarPropuesta() {
+            UUID id = UUID.randomUUID();
+
+            String destino = controller.aprobarSubcategoria(7, "Agua de coco", "/admin/donaciones/" + id, flash);
+
+            assertThat(destino).isEqualTo("redirect:/admin/donaciones/" + id);
+            assertThat(api.acciones).containsExactly("aprobarSubcategoria 7");
+            assertThat((String) toast()).contains("«Agua de coco»").contains("a la lista");
+        }
+
+        @Test
+        @DisplayName("Subcategorías: unificar manda la existente y avisa cuántas donaciones y necesidades cambiaron")
+        void unificarPropuesta() {
+            String destino = controller.unificarSubcategoria(7, "Agua de coco", " Aguas ", null, flash);
+
+            assertThat(destino).isEqualTo("redirect:/admin/donaciones/subcategorias");
+            assertThat(api.acciones).containsExactly("unificarSubcategoria 7 Aguas");
+            assertThat((String) toast()).contains("«Agua de coco» quedó como «Aguas»")
+                    .contains("2 donaciones").contains("1 necesidad");
+        }
+
+        @Test
+        @DisplayName("Subcategorías: unificar sin elegir con cuál no llama al servicio, y no se vuelve a otro sitio")
+        void unificarSinElegir() {
+            String destino = controller.unificarSubcategoria(7, "Agua de coco", "", "https://otro.sitio/x", flash);
+
+            assertThat(destino).isEqualTo("redirect:/admin/donaciones/subcategorias");
+            assertThat(api.acciones).isEmpty();
+            assertThat(tipoDeToast()).isEqualTo("error");
+        }
+
+        @Test
         @DisplayName("Subcategorías: si el servicio rechaza el borrado, se muestra su mensaje")
         void subcategoriaNoBorrada() {
             api.falla = new ApiException("No existe la subcategoría 9 en el catálogo, o ya se borró.", 404);

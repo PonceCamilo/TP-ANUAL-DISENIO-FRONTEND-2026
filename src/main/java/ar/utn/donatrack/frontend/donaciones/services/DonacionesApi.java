@@ -313,9 +313,10 @@ public class DonacionesApi {
     }
 
     // ── Catálogo de subcategorías ───────────────────────────────────────────────
-    // Lo que se ofrece para elegir al donar, al corregir y al cargar necesidades. Crece
-    // solo: al elegir "Otro" dentro de una categoría y escribir la subcategoría, el
-    // servicio la agrega. Por eso, después de guardar algo de eso, se vuelve a pedir.
+    // Lo que se ofrece para elegir al donar, al corregir y al cargar necesidades. Lo que
+    // una persona donante o una entidad escribe con "Otro" queda propuesto hasta que la
+    // administración lo apruebe o lo unifique con una existente; lo que escribe la
+    // administración se agrega directo. Por eso, después de guardar algo, se vuelve a pedir.
 
     /**
      * Las subcategorías para elegir de cada categoría (código → nombres, en orden
@@ -363,6 +364,28 @@ public class DonacionesApi {
     public void borrarSubcategoria(long id) {
         api.enviar(HttpMethod.DELETE, donaciones + "/subcategorias/{id}", null, id);
         olvidarCatalogo();
+    }
+
+    /** Administración: las propuestas que esperan una decisión, con cuántas donaciones y necesidades las usan. */
+    public List<Map<String, Object>> propuestasDeSubcategorias() {
+        return api.lista(donaciones + "/subcategorias/propuestas");
+    }
+
+    /** Administración: la propuesta pasa a la lista. */
+    public void aprobarSubcategoria(long id) {
+        api.enviar(HttpMethod.POST, donaciones + "/subcategorias/{id}/aprobar", null, id);
+        olvidarCatalogo();
+    }
+
+    /**
+     * Administración: es la misma que esa existente. Sus donaciones y necesidades pasan
+     * a la existente. Devuelve cuántas cambiaron (donaciones, necesidades).
+     */
+    public Map<String, Object> unificarSubcategoria(long id, String existente) {
+        Map<String, Object> resultado = api.crear(donaciones + "/subcategorias/" + id + "/unificar",
+                Map.of("subcategoria", existente));
+        olvidarCatalogo();
+        return resultado;
     }
 
     public void cambiarEstadoDonante(UUID donanteId, String estado, String justificacion) {

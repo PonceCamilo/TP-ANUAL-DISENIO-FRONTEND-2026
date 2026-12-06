@@ -43,7 +43,7 @@
               <strong th:text="${n.nombre}">Arroz</strong>
               <div class="suave chico" th:text="${n.tipo} + (${#strings.isEmpty(n.campania)} ? '' : ' · ' + ${n.campania})">Extraordinaria · Invierno</div>
             </td>
-            <td th:text="${@categorias.subtipoVisible(n.subcategoria)}">Arroz</td>
+            <td th:text="${@categorias.subcategoriaDe(n)}">Arroz</td>
             <td th:text="${@etiquetas.cantidad(n.recibida)} + ' de ' + ${@etiquetas.cantidad(n.objetivo)} + ' ' + ${n.unidad}">10 de 30 kg</td>
             <td>
               <span th:if="${n.satisfecha}" class="estado estado-ok">Cubierta</span>

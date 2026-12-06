@@ -36,7 +36,7 @@
               <span class="icono-circulo"><svg th:replace="~{comun/fragmentos/componentes :: ic('alert')}"></svg></span>
               <div>
                 <p class="item-titulo" th:text="${d.descripcion != null and !#strings.isEmpty(d.descripcion)} ? ${d.descripcion} : 'Donación'">Carne</p>
-                <p class="suave chico" style="margin:0" th:text="${@categorias.subtipoVisible(d.subcategoria)}">Alimentos</p>
+                <p class="suave chico" style="margin:0" th:text="${@categorias.subcategoriaDe(d)}">Alimentos</p>
               </div>
             </div>
             <form method="post" th:action="@{/admin/entregas/donacion/{id}/deposito(id=${d.id})}" data-carga>

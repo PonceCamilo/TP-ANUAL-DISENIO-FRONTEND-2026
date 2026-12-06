@@ -13,10 +13,11 @@ import org.springframework.stereotype.Component;
  * Las subcategorías para elegir dentro de cada tipo, al donar, al corregir una donación
  * y al registrar necesidades. Se usa desde las plantillas como @subtipos.
  *
- * Salen del catálogo de servicio-donaciones (GET /publico/categorias), que crece solo:
- * si alguien elige "Otro" dentro de un tipo y escribe la subcategoría, el servicio la
- * agrega y desde ahí aparece en la lista para todos. La administración borra las que
- * sobran. Si el servicio no responde, se ofrecen las de siempre (PREDETERMINADAS).
+ * Salen del catálogo de servicio-donaciones (GET /publico/categorias). Si una persona
+ * donante o una entidad elige "Otro" y escribe la subcategoría, queda propuesta: la
+ * administración decide si la suma a la lista o la unifica con una existente. Lo que
+ * escribe la administración se agrega directo. Si el servicio no responde, se ofrecen
+ * las de siempre (PREDETERMINADAS).
  */
 @Component("subtipos")
 public class Subtipos {
@@ -64,6 +65,14 @@ public class Subtipos {
         List<String> opciones = new ArrayList<>(catalogo().getOrDefault(codigo, List.of()));
         opciones.add(OTRO);
         return opciones;
+    }
+
+    /**
+     * Las que se ofrecen en una categoría (por su código, "BEBIDAS"), sin "Otro": con
+     * cuáles se puede unificar una propuesta.
+     */
+    public List<String> deCategoria(String codigo) {
+        return catalogo().getOrDefault(codigo, List.of());
     }
 
     /**

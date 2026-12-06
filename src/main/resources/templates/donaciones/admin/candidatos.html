@@ -11,7 +11,7 @@
         <h1>¿A qué entidad va?</h1>
         <p>
           <strong th:text="${donacion.descripcion}">Ropa de abrigo</strong> ·
-          <span th:text="${@categorias.subtipoVisible(donacion.subcategoria)}">Abrigo</span>.
+          <span th:text="${@categorias.subcategoriaDe(donacion)}">Abrigo</span>.
           Las entidades están ordenadas de la más a la menos recomendada, juntando lo que dice cada algoritmo.
         </p>
       </div>
@@ -60,7 +60,7 @@
                       <span class="estado estado-ok" th:if="${n.satisfecha}">Cubierta</span>
                       <span class="estado" th:unless="${n.satisfecha}" th:text="|Faltan ${@etiquetas.cantidad(n.falta)} ${n.unidad}|">Faltan 20 kg</span>
                     </div>
-                    <p class="suave chico" th:text="|${n.campania} · ${@categorias.subtipoVisible(n.subcategoria)} · ${n.tipo}|">Campaña · Alimentos</p>
+                    <p class="suave chico" th:text="|${n.campania} · ${@categorias.subcategoriaDe(n)} · ${n.tipo}|">Campaña · Alimentos</p>
                     <p class="chico" th:if="${!#strings.isEmpty(n.descripcion)}" th:text="${n.descripcion}">Descripción</p>
                     <progress class="incentivos-progreso" max="100" th:value="${n.porcentaje}"
                               th:aria-label="|Avance de ${n.nombre}|"></progress>

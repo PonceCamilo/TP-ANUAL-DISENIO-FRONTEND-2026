@@ -126,7 +126,9 @@ class PantallasDonanteYEntidadTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("name=\"bienes[0].foto\"")))
                 .andExpect(content().string(containsString("Agregar otro bien")))
-                .andExpect(content().string(containsString("Bien 1")));
+                .andExpect(content().string(containsString("Bien 1")))
+                .andExpect(content().string(containsString("Queda como propuesta")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("se agrega directo a la lista"))));
     }
 
     @Test

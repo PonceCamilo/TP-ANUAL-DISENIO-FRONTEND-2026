@@ -78,6 +78,10 @@
     <label th:for="${id + '-otro'}">¿Qué subcategoría es? <span class="requerido" aria-hidden="true">*</span></label>
     <input th:id="${id + '-otro'}" th:name="${nombreOtro}" th:value="${otro}" data-subtipo-texto
            maxlength="60" placeholder="Escribí la subcategoría" pattern=".*\S.*" required disabled>
+    <p class="suave chico" style="margin:0" th:if="${usuario == null or usuario.rol != 'ADMINISTRADOR'}">
+      Queda como propuesta: la administración decide si la suma a la lista o si es una de las que ya están.</p>
+    <p class="suave chico" style="margin:0" th:if="${usuario != null and usuario.rol == 'ADMINISTRADOR'}">
+      Como administración, se agrega directo a la lista de esta categoría.</p>
   </div>
 </div>
 </body>

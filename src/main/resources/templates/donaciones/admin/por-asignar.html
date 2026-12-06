@@ -18,7 +18,7 @@
           <div>
             <p class="item-titulo" th:text="${p.donacion.descripcion}">Frazadas</p>
             <p class="suave chico" style="margin:0">
-              <span th:text="${@categorias.subtipoVisible(p.donacion.subcategoria)}">Abrigo</span>
+              <span th:text="${@categorias.subcategoriaDe(p.donacion)}">Abrigo</span>
               <th:block th:each="b : ${p.donacion['bienes']}"> · <span th:text="${@etiquetas.cantidad(b.cantidad)} + ' ' + ${b.unidad} + ' de ' + ${b.descripcion}">10 kg de Arroz</span></th:block>
             </p>
             <p class="suave chico" style="margin:0">

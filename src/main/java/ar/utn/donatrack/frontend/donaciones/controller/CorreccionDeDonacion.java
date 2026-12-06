@@ -37,8 +37,10 @@ public class CorreccionDeDonacion {
     /**
      * Los datos actuales de la donación, para empezar a corregir desde ahí. El tipo sale
      * de la categoría que informa el servicio; la subcategoría queda elegida si sigue en
-     * la lista de ese tipo. Si no (la administración la borró del catálogo, o es de antes
-     * del selector), se pide elegir otra y se muestra cuál era.
+     * la lista de ese tipo. Si es una propuesta (alguien eligió "Otro" y la administración
+     * todavía no decidió), queda "Otro" con lo que se escribió. Si no (la administración
+     * la borró del catálogo, o es de antes del selector), se pide elegir otra y se muestra
+     * cuál era.
      */
     static CorreccionDeDonacion de(Map<String, Object> donacion, Categorias categorias, Subtipos subtipos) {
         CorreccionDeDonacion correccion = new CorreccionDeDonacion();
@@ -55,7 +57,10 @@ public class CorreccionDeDonacion {
         } else {
             correccion.subcategoria = tipo;
             correccion.subtipo = subtipos.opcionIgualA(tipo, actual).orElse(null);
-            if (correccion.subtipo == null && !actual.isEmpty()) {
+            if (correccion.subtipo == null && Boolean.TRUE.equals(donacion.get("subcategoriaPropuesta"))) {
+                correccion.subtipo = "Otro";
+                correccion.subtipoOtro = actual;
+            } else if (correccion.subtipo == null && !actual.isEmpty()) {
                 correccion.subcategoriaAnterior = actual;
             }
         }

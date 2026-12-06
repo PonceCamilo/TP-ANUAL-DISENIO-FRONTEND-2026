@@ -43,6 +43,7 @@ class DonacionesApiFalsa extends DonacionesApi {
     /** El catálogo de subcategorías (código de categoría → opciones); vacío: las de siempre. */
     Map<String, List<String>> opcionesDelCatalogo = Map.of();
     List<Map<String, Object>> subcategoriasDelCatalogo = List.of();
+    List<Map<String, Object>> propuestas = List.of();
 
     DonacionesApiFalsa() {
         super(new ApiClient(), new FrontendProperties(
@@ -197,6 +198,18 @@ class DonacionesApiFalsa extends DonacionesApi {
 
     @Override
     public void borrarSubcategoria(long id) { registrar("borrarSubcategoria " + id); }
+
+    @Override
+    public List<Map<String, Object>> propuestasDeSubcategorias() { return propuestas; }
+
+    @Override
+    public void aprobarSubcategoria(long id) { registrar("aprobarSubcategoria " + id); }
+
+    @Override
+    public Map<String, Object> unificarSubcategoria(long id, String existente) {
+        registrar("unificarSubcategoria " + id + " " + existente);
+        return Map.of("unificada", "Agua de coco", "existente", existente, "donaciones", 2, "necesidades", 1);
+    }
 
     @Override
     public void cambiarEstado(UUID donacionId, String estado, String justificacion) {

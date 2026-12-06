@@ -12,11 +12,51 @@
         <span th:replace="~{comun/fragmentos/componentes :: estado(${donacion.estado})}"></span>
       </div>
       <p>
-        <span th:text="${@categorias.subtipoVisible(donacion.subcategoria)}">Abrigo</span>
+        <span th:text="${@categorias.subcategoriaDe(donacion)}">Abrigo</span>
         <th:block th:if="${donacion['fechaDonacion'] != null}"> · registrada el
           <time th:datetime="${donacion.fechaDonacion}" th:text="${#strings.substring(donacion.fechaDonacion, 0, 10)}">2026-06-24</time></th:block>
       </p>
       <ol th:replace="~{comun/fragmentos/componentes :: recorrido(${donacion.estado})}"></ol>
+    </section>
+
+    <!-- La persona donante eligió "Otro" y escribió una subcategoría: queda propuesta hasta
+         que la administración la suma a la lista o dice cuál de las existentes es. -->
+    <section class="tarjeta seccion pila" id="propuesta" aria-labelledby="t-propuesta"
+             th:if="${donacion['subcategoriaPropuesta'] == true}">
+      <h2 id="t-propuesta" style="font-size: var(--t-lg); margin:0">Subcategoría propuesta</h2>
+      <p style="margin:0">Eligió <em>Otro</em> y escribió <strong th:text="${donacion.subcategoria}">Agua de coco</strong>.
+        ¿Es una subcategoría nueva o una de las que ya están?</p>
+      <th:block th:if="${propuesta != null}">
+        <div class="fila" style="align-items: flex-end">
+          <form method="post" th:action="@{/admin/donaciones/subcategorias/{id}/aprobar(id=${propuesta.id})}">
+            <input type="hidden" name="nombre" th:value="${propuesta.nombre}">
+            <input type="hidden" name="volver" th:value="${'/admin/donaciones/' + donacion.id}">
+            <button type="submit" class="btn btn-sol">
+              <svg th:replace="~{comun/fragmentos/componentes :: ic('check')}"></svg>Agregarla a la lista</button>
+          </form>
+          <form method="post" class="fila" style="align-items: flex-end" th:if="${!existentes.isEmpty()}"
+                th:action="@{/admin/donaciones/subcategorias/{id}/unificar(id=${propuesta.id})}">
+            <input type="hidden" name="nombre" th:value="${propuesta.nombre}">
+            <input type="hidden" name="volver" th:value="${'/admin/donaciones/' + donacion.id}">
+            <div class="campo" style="margin:0">
+              <label for="existente">Es la misma que</label>
+              <select id="existente" name="existente" required>
+                <option value="">Elegí una…</option>
+                <option th:each="e : ${existentes}" th:value="${e}" th:text="${e}">Aguas</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-secundario">
+              <svg th:replace="~{comun/fragmentos/componentes :: ic('list')}"></svg>Asignar a esa</button>
+          </form>
+        </div>
+        <p class="suave chico" style="margin:0">
+          <th:block th:text="${propuesta.donaciones == 1} ? 'Es la única donación con esta propuesta'
+                : 'La usan ' + ${propuesta.donaciones} + ' donaciones'">La usan 2 donaciones</th:block><th:block
+                th:if="${propuesta.necesidades > 0}" th:text="' y ' + ${propuesta.necesidades} + (${propuesta.necesidades == 1} ? ' necesidad' : ' necesidades')"></th:block>:
+          la decisión cambia todas. Si la asignás a una existente y alguien vuelve a escribirla, queda sola como esa.</p>
+      </th:block>
+      <p class="suave chico" th:if="${propuesta == null}" style="margin:0">No pudimos leer las propuestas pendientes.
+        Probá desde <a th:href="@{/admin/donaciones/subcategorias}">Subcategorías</a>.</p>
     </section>
 
     <div class="grilla-2 seccion">

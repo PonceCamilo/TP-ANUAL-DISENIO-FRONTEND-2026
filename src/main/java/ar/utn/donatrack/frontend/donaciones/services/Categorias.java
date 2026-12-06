@@ -217,7 +217,21 @@ public class Categorias {
         return subcategoria == null || subcategoria.isBlank() ? "Sin especificar" : subcategoria.strip();
     }
 
-    static String normalizar(String texto) {
+    /**
+     * La subcategoría de una donación o necesidad como la devuelve el servicio. Si la
+     * escribió una persona donante o una entidad con "Otro" y la administración todavía
+     * no decidió (subcategoriaPropuesta), se muestra así: "Otro: Agua de coco (propuesta)".
+     */
+    public String subcategoriaDe(java.util.Map<String, Object> item) {
+        if (item == null) {
+            return subtipoVisible(null);
+        }
+        Object subcategoria = item.get("subcategoria");
+        String texto = subtipoVisible(subcategoria == null ? null : subcategoria.toString());
+        return Boolean.TRUE.equals(item.get("subcategoriaPropuesta")) ? "Otro: " + texto + " (propuesta)" : texto;
+    }
+
+    public static String normalizar(String texto) {
         if (texto == null) {
             return "";
         }

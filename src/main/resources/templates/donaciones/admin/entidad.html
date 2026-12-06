@@ -73,7 +73,7 @@
                   <span class="suave chico" th:text="' · ' + ${n.tipo}"> · Extraordinaria</span>
                   <div class="suave chico" th:if="${!#strings.isEmpty(n.descripcion)}" th:text="${n.descripcion}">Para el comedor</div>
                 </td>
-                <td th:text="${@categorias.subtipoVisible(n.subcategoria)}">Arroz</td>
+                <td th:text="${@categorias.subcategoriaDe(n)}">Arroz</td>
                 <td th:text="${@etiquetas.cantidad(n.recibida)} + ' de ' + ${@etiquetas.cantidad(n.objetivo)} + ' ' + ${n.unidad}">10 de 30 kg</td>
                 <td>
                   <span th:if="${n.satisfecha}" class="estado estado-ok">Cubierta</span>

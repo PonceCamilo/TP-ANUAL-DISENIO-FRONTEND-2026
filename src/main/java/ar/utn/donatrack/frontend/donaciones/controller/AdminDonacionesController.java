@@ -118,8 +118,27 @@ public class AdminDonacionesController {
                 Boolean.TRUE.equals(donacion.get("tieneBienesVencidos"))));
         model.addAttribute("correcciones", Transiciones.correccionesDeDonacion(estado));
         model.addAttribute("sePuedeRepartir", sePuedeRepartir(donacion));
+        if (Boolean.TRUE.equals(donacion.get("subcategoriaPropuesta"))) {
+            // Escribió una subcategoría con "Otro": la administración la aprueba o la unifica desde acá.
+            Map<String, Object> propuesta = propuestaLlamada(Mapas.texto(donacion, "subcategoria"));
+            model.addAttribute("propuesta", propuesta);
+            model.addAttribute("existentes", propuesta == null ? List.of()
+                    : subtipos.deCategoria(Mapas.texto(propuesta, "categoria")));
+        }
         model.addAttribute("pestania", "donaciones");
         return "donaciones/admin/detalle";
+    }
+
+    /** La propuesta pendiente con ese nombre (sin distinguir mayúsculas ni acentos), o null. */
+    private Map<String, Object> propuestaLlamada(String nombre) {
+        String buscada = Categorias.normalizar(nombre);
+        try {
+            return api.propuestasDeSubcategorias().stream()
+                    .filter(p -> Categorias.normalizar(Mapas.texto(p, "nombre")).equals(buscada))
+                    .findFirst().orElse(null);
+        } catch (ApiException e) {
+            return null;
+        }
     }
 
     /**
@@ -357,12 +376,77 @@ public class AdminDonacionesController {
     public String subcategorias(Model model) {
         Map<String, List<Map<String, Object>>> porCategoria = new LinkedHashMap<>();
         for (Map<String, Object> subcategoria : api.subcategoriasDelCatalogo()) {
+            // Con cuáles se puede unificar si es una repetida: las demás de su categoría.
+            Map<String, Object> fila = new LinkedHashMap<>(subcategoria);
+            String nombre = Categorias.normalizar(Mapas.texto(subcategoria, "nombre"));
+            fila.put("existentes", subtipos.deCategoria(Mapas.texto(subcategoria, "categoria")).stream()
+                    .filter(e -> !Categorias.normalizar(e).equals(nombre)).toList());
             porCategoria.computeIfAbsent(Mapas.texto(subcategoria, "nombreCategoria"), c -> new ArrayList<>())
-                    .add(subcategoria);
+                    .add(fila);
         }
         model.addAttribute("porCategoria", porCategoria);
+        List<Map<String, Object>> propuestas = new ArrayList<>();
+        for (Map<String, Object> propuesta : api.propuestasDeSubcategorias()) {
+            Map<String, Object> fila = new LinkedHashMap<>(propuesta);
+            fila.put("existentes", subtipos.deCategoria(Mapas.texto(propuesta, "categoria")));
+            propuestas.add(fila);
+        }
+        model.addAttribute("propuestas", propuestas);
         model.addAttribute("pestania", "subcategorias");
         return "donaciones/admin/subcategorias";
+    }
+
+    /** Una propuesta pasa a la lista: sus donaciones y necesidades quedan con ella. */
+    @PostMapping("/subcategorias/{id}/aprobar")
+    public String aprobarSubcategoria(@PathVariable long id, @RequestParam(required = false) String nombre,
+                                      @RequestParam(required = false) String volver, RedirectAttributes flash) {
+        String destino = volverA(volver);
+        try {
+            api.aprobarSubcategoria(id);
+        } catch (ApiException e) {
+            return error(flash, e.getMessage(), destino);
+        }
+        return exito(flash, "Agregamos " + nombrada(nombre) + " a la lista: desde ahora todos la pueden elegir.",
+                destino);
+    }
+
+    /**
+     * La propuesta (o una repetida de la lista) es la misma que una existente: sus
+     * donaciones y necesidades pasan a esa, y si alguien la vuelve a escribir se cambia sola.
+     */
+    @PostMapping("/subcategorias/{id}/unificar")
+    public String unificarSubcategoria(@PathVariable long id, @RequestParam(required = false) String nombre,
+                                       @RequestParam(required = false) String existente,
+                                       @RequestParam(required = false) String volver, RedirectAttributes flash) {
+        String destino = volverA(volver);
+        if (existente == null || existente.isBlank()) {
+            return error(flash, "Elegí con cuál subcategoría de la lista es la misma.", destino);
+        }
+        Map<String, Object> resultado;
+        try {
+            resultado = api.unificarSubcategoria(id, existente.strip());
+        } catch (ApiException e) {
+            return error(flash, e.getMessage(), destino);
+        }
+        long donaciones = Cantidades.numero(resultado.get("donaciones")).longValue();
+        long necesidades = Cantidades.numero(resultado.get("necesidades")).longValue();
+        return exito(flash, nombrada(nombre) + " quedó como «" + existente.strip() + "»: cambiamos "
+                + cuantas(donaciones, "donación", "donaciones") + " y " + cuantas(necesidades, "necesidad", "necesidades")
+                + ".", destino);
+    }
+
+    /** Solo se vuelve a una pantalla de donaciones de la administración. */
+    private static String volverA(String volver) {
+        return volver != null && volver.startsWith(LISTADO + "/") && !volver.contains("//")
+                ? volver : LISTADO + "/subcategorias";
+    }
+
+    private static String nombrada(String nombre) {
+        return nombre == null || nombre.isBlank() ? "La subcategoría" : "«" + nombre.strip() + "»";
+    }
+
+    private static String cuantas(long cantidad, String singular, String plural) {
+        return cantidad + " " + (cantidad == 1 ? singular : plural);
     }
 
     @PostMapping("/subcategorias/{id}/borrar")

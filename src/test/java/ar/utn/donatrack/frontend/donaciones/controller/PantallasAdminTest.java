@@ -588,6 +588,60 @@ class PantallasAdminTest {
     }
 
     @Test
+    @DisplayName("Subcategorías: las propuestas pendientes se ven arriba, con aprobar y unificar")
+    void pantallaDePropuestas() throws Exception {
+        api.opcionesDelCatalogo = Map.of("BEBIDAS", List.of("Aguas", "Agua tónica"));
+        api.propuestas = List.of(Map.of("id", 7, "nombre", "Agua de coco", "categoria", "BEBIDAS",
+                "nombreCategoria", "Bebidas y líquidos", "estado", "PROPUESTA", "donaciones", 2, "necesidades", 1));
+
+        mvc.perform(comoAdmin("/admin/donaciones/subcategorias"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Propuestas pendientes")))
+                .andExpect(content().string(containsString("Agua de coco")))
+                .andExpect(content().string(containsString("2 donaciones")))
+                .andExpect(content().string(containsString("/admin/donaciones/subcategorias/7/aprobar")))
+                .andExpect(content().string(containsString("/admin/donaciones/subcategorias/7/unificar")))
+                .andExpect(content().string(containsString("<option value=\"Agua tónica\">Agua tónica</option>")));
+    }
+
+    @Test
+    @DisplayName("Detalle: una donación con una subcategoría propuesta se muestra como Otro, con los dos botones")
+    void detalleConPropuesta() throws Exception {
+        api.opcionesDelCatalogo = Map.of("BEBIDAS", List.of("Aguas"));
+        api.propuestas = List.of(Map.of("id", 7, "nombre", "Agua de coco", "categoria", "BEBIDAS",
+                "nombreCategoria", "Bebidas y líquidos", "estado", "PROPUESTA", "donaciones", 1, "necesidades", 0));
+        Map<String, Object> donacion = new java.util.HashMap<>(DonacionesApiFalsa.donacion(UUID.randomUUID(), "EN_DEPOSITO"));
+        donacion.put("subcategoria", "agua de coco");
+        donacion.put("categoria", "BEBIDAS");
+        donacion.put("subcategoriaPropuesta", true);
+        api.donacion = donacion;
+
+        mvc.perform(comoAdmin("/admin/donaciones/" + donacion.get("id")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Otro: agua de coco (propuesta)")))
+                .andExpect(content().string(containsString("Subcategoría propuesta")))
+                .andExpect(content().string(containsString("/admin/donaciones/subcategorias/7/aprobar")))
+                .andExpect(content().string(containsString("<option value=\"Aguas\">Aguas</option>")))
+                .andExpect(content().string(containsString("value=\"/admin/donaciones/" + donacion.get("id") + "\"")));
+    }
+
+    @Test
+    @DisplayName("Corregir una donación con una propuesta: queda elegido Otro con lo que se escribió")
+    void correccionConPropuesta() throws Exception {
+        api.opcionesDelCatalogo = Map.of("BEBIDAS", List.of("Aguas"));
+        Map<String, Object> donacion = new java.util.HashMap<>(DonacionesApiFalsa.donacion(UUID.randomUUID(), "EN_DEPOSITO"));
+        donacion.put("subcategoria", "Agua de coco");
+        donacion.put("categoria", "BEBIDAS");
+        donacion.put("subcategoriaPropuesta", true);
+        api.donacion = donacion;
+
+        mvc.perform(comoAdmin("/admin/donaciones/" + donacion.get("id") + "/corregir"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"Agua de coco\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("que ya no está en la lista"))));
+    }
+
+    @Test
     @DisplayName("Corregir: las opciones salen del catálogo y, si la que tenía se borró, se avisa cuál era")
     void correccionConElCatalogo() throws Exception {
         api.opcionesDelCatalogo = Map.of("BEBIDAS", List.of("Aguas", "Agua tónica"));
