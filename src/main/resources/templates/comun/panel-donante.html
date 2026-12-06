@@ -70,7 +70,7 @@
       <ol class="incentivos-podio incentivos-lista" th:unless="${podio.isEmpty()}">
         <li th:each="puesto : ${podio}" th:classappend="${puesto.puesto == 1} ? 'incentivos-primero'">
           <span class="incentivos-puesto" th:text="|#${puesto.puesto}|">#1</span>
-          <a th:href="@{/perfiles/donantes/{id}(id=${puesto.donanteId})}" th:text="${puesto.nombre}">Cynthia</a>
+          <span th:text="${puesto.nombre}">Donante</span>
           <span class="chico" th:text="|${puesto.misionesCompletadas} ${puesto.misionesCompletadas == 1 ? 'misión completada' : 'misiones completadas'}|">2 misiones completadas</span>
         </li>
       </ol>
