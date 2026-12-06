@@ -24,16 +24,22 @@ class IngresoAdminTest {
         assertThat(interceptor.preHandle(request, response, controller)).isFalse();
         assertThat(response.getRedirectedUrl()).isEqualTo("/admin/ingreso?sesion=expirada");
         var session = (MockHttpSession) request.getSession();
-        assertThat(session.getAttribute(VolverA.ATRIBUTO)).isEqualTo("/admin");
+        // /admin es la puerta del área, no una página: no queda como destino del ingreso.
+        assertThat(session.getAttribute(VolverA.ATRIBUTO)).isNull();
         var admin = new SesionUsuario("admin@example.test", "Admin", "ADMINISTRADOR", "token", Instant.now().plusSeconds(600));
         when(auth.ingresar("admin@example.test", "clave", "ADMINISTRADOR")).thenReturn(admin);
         mvc.perform(post("/admin/ingreso").session(session).param("email", "admin@example.test").param("password", "clave"))
-                .andExpect(redirectedUrl("/admin"));
+                .andExpect(redirectedUrl("/admin/panel"));
         assertThat(session.getAttribute(SesionUsuario.ATRIBUTO)).isSameAs(admin);
         for (String ruta : new String[]{"/admin", "/admin/"}) {
             mvc.perform(get(ruta).session(session)).andExpect(redirectedUrl("/admin/panel"));
         }
         mvc.perform(get("/admin/ingreso").session(session)).andExpect(redirectedUrl("/admin/panel"));
+        for (String ruta : new String[]{"/transporte", "/transporte/", "/chofer", "/chofer/"}) {
+            mvc.perform(get(ruta)).andExpect(redirectedUrl("/chofer/panel"));
+        }
+        mvc.perform(get("/donante")).andExpect(redirectedUrl("/donante/panel"));
+        mvc.perform(get("/entidad")).andExpect(redirectedUrl("/entidad/panel"));
         verify(auth, times(1)).ingresar("admin@example.test", "clave", "ADMINISTRADOR");
     }
 }

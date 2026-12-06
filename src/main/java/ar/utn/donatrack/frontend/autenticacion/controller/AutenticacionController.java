@@ -52,10 +52,28 @@ public class AutenticacionController {
         return ingresarConRol(email, password, rolPublico, "/login?rol=" + rolPublico, sesion, flash);
     }
 
-    /** La entrada al área también puede quedar guardada como destino tras el login. */
+    /**
+     * La puerta del área no es una pantalla. Con sesión, lleva al panel de ese rol.
+     * Sin sesión, el interceptor manda al ingreso antes de llegar acá.
+     */
     @GetMapping({"/admin", "/admin/"})
     public String administracion() {
-        return "redirect:/admin/panel";
+        return "redirect:" + SesionUsuario.panelDe(SesionUsuario.ADMINISTRADOR);
+    }
+
+    @GetMapping({"/transporte", "/transporte/", "/chofer", "/chofer/"})
+    public String entradaTransporte() {
+        return "redirect:" + SesionUsuario.panelDe(SesionUsuario.CHOFER);
+    }
+
+    @GetMapping({"/donante", "/donante/"})
+    public String entradaDonante() {
+        return "redirect:" + SesionUsuario.panelDe(SesionUsuario.DONANTE);
+    }
+
+    @GetMapping({"/entidad", "/entidad/"})
+    public String entradaEntidad() {
+        return "redirect:" + SesionUsuario.panelDe(SesionUsuario.ENTIDAD_BENEFICIARIA);
     }
 
     @GetMapping("/admin/ingreso")
