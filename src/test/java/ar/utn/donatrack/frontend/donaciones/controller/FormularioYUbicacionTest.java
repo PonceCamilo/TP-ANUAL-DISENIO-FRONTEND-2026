@@ -195,7 +195,7 @@ class FormularioYUbicacionTest {
             carga.setDescripcion("Sin tipo");
             carga.setBienes(List.of(new CargaDeDonacion.Bien()));
 
-            assertThat(FormularioDonacion.validar(carga)).contains("elegí el tipo");
+            assertThat(FormularioDonacion.validar(carga)).contains("elegí la categoría de la donación.");
         }
     }
 

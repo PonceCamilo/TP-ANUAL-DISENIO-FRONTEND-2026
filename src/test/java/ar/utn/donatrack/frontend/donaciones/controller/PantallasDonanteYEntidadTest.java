@@ -189,7 +189,7 @@ class PantallasDonanteYEntidadTest {
                 .andExpect(content().string(containsString("Camperas y alimentos")))
                 .andExpect(content().string(containsString("bloqueado")))
                 .andExpect(content().string(containsString(
-                        "value=\"Abrigo\" required data-unidades=\"unidades\" data-tipo-bien=\"CON_ESTADO\" checked=\"checked\"")))
+                        "value=\"Abrigo\" required data-unidades=\"unidades\" data-tipo-bien=\"CON_ESTADO\" data-subtipos=\"Buzos|Camperas|Remeras|Zapatillas|Zapatos|Otro\" checked=\"checked\"")))
                 // vuelve con los campos de la ropa: nuevo/usado (con lo elegido) y sin fecha
                 .andExpect(content().string(containsString("data-segun-tipo=\"CON_ESTADO\">")))
                 .andExpect(content().string(containsString("data-segun-tipo=\"PERECIBLE\" hidden=\"hidden\">")))

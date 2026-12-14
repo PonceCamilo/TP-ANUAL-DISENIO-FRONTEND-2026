@@ -391,7 +391,7 @@ class PantallasAdminTest {
             mvc.perform(comoAdmin("/admin/donaciones/" + api.donacion.get("id") + "/corregir"))
                     .andExpect(status().isOk())
                     .andExpect(content().string(containsString("Corregir los datos")))
-                    .andExpect(content().string(containsString("value=\"Abrigo\" required data-unidades=\"unidades\" data-tipo-bien=\"CON_ESTADO\" checked=\"checked\"")))
+                    .andExpect(content().string(containsString("value=\"Abrigo\" required data-unidades=\"unidades\" data-tipo-bien=\"CON_ESTADO\" data-subtipos=\"Buzos|Camperas|Remeras|Zapatillas|Zapatos|Otro\" checked=\"checked\"")))
                     .andExpect(content().string(containsString("name=\"bienes[0].cantidad\"")))
                     .andExpect(content().string(containsString("value=\"3\"")))
                     .andExpect(content().string(containsString("value=\"Campera talle M\"")))
@@ -401,7 +401,7 @@ class PantallasAdminTest {
         }
 
         @Test
-        @DisplayName("Entrega 7: una subcategoría que no es un botón (Arroz) aparece como uno más, marcada, con su fecha")
+        @DisplayName("Entrega 7: Arroz queda como subcategoría de Alimentos, marcada, con su fecha")
         void correccionDeSubcategoriaLibre() throws Exception {
             Map<String, Object> donacion = new java.util.HashMap<>(DonacionesApiFalsa.donacion(UUID.randomUUID(), "EN_DEPOSITO"));
             donacion.put("subcategoria", "Arroz");
@@ -416,7 +416,8 @@ class PantallasAdminTest {
 
             mvc.perform(comoAdmin("/admin/donaciones/" + donacion.get("id") + "/corregir"))
                     .andExpect(status().isOk())
-                    .andExpect(content().string(containsString("value=\"Arroz\" required data-unidades=\"kg\" data-tipo-bien=\"PERECIBLE\" checked=\"checked\"")))
+                    .andExpect(content().string(containsString("value=\"Alimentos\" required data-unidades=\"kg\" data-tipo-bien=\"PERECIBLE\" data-subtipos=\"Arroz|Carne|Harina|Huevos|Polenta|Otro\" checked=\"checked\"")))
+                    .andExpect(content().string(containsString("value=\"Arroz\" selected=\"selected\"")))
                     .andExpect(content().string(containsString("value=\"4.5\"")))
                     .andExpect(content().string(containsString("value=\"2027-03-01\"")))
                     .andExpect(content().string(containsString("step=\"0.01\"")));
