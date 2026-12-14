@@ -75,17 +75,15 @@ src/main/java/ar/utn/donatrack/frontend/
 ├── donaciones/      controller/ (donante y entidad) · services/DonacionesApi
 ├── notificaciones/  controller/ (avisos de donante y entidad) · services/NotificacionesApi
 ├── incentivos/      services/IncentivosApi   (las métricas se ven en el panel del donante)
-├── logistica/       todavía sin pantallas (package-info explica dónde va lo nuevo)
+├── logistica/       controller/ (flota, ruta del chofer, recepción, revisión, seguimiento) · services/ (LogisticaApi, mapa en vivo)
 └── comun/           config/ · seguridad/ (sesión) · clientes/ApiClient · exceptions/ · util/ · controller/ (inicio, paneles, errores)
 
-src/main/resources/templates/   la misma división: autenticacion/ · donaciones/{donante,entidad}/ · notificaciones/ · comun/ (+ fragmentos/)
+src/main/resources/templates/   la misma división: autenticacion/ · donaciones/{donante,entidad}/ · logistica/ · notificaciones/ · comun/ (+ fragmentos/)
 src/main/resources/static/      css/ y js/ compartidos (tokens.css = diseño unificado)
 src/test/java/…                 espeja los paquetes
 ```
 **Regla para trabajar por separado:** cada integrante toca solo la carpeta de su servicio (Java y plantillas). Si necesita algo de otro servicio, lo pide por su `…Api`. Los dos paneles de inicio están en `comun/` porque juntan datos de donaciones e incentivos.
 
 ## Límites conocidos
-- No se compiló ni corrió en el entorno donde se escribió: es el primer build real.
-- Los servicios del back todavía no validan el JWT.
 - No hay recuperación de contraseña ni bloqueo por intentos fallidos.
 - Auditoría de accesibilidad (Lighthouse/axe, lector de pantalla) pendiente.
