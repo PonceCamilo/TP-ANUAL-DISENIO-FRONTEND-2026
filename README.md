@@ -4,7 +4,7 @@ Cliente liviano de DonaTrack: Spring Boot + Thymeleaf. No tiene base de datos ni
 
 ## Cómo se conecta con el back
 - Es un repo aparte; solo conoce las URLs de los servicios (`SERVICIOS_*_URL`).
-- Cuentas e ingreso: `servicio-autenticacion` (`/api/auth/registro`, `/api/auth/login`, `/api/auth/token` para Google).
+- Cuentas e ingreso: `servicio-autenticacion` (`/api/autenticacion/registro`, `/api/autenticacion/ingreso`, `/api/autenticacion/ingreso-social` para Google).
 - Cada pedido a los demás servicios lleva `Authorization: Bearer <JWT>`.
 - Rutas `/donante/**` y `/entidad/**` se protegen en el front según el rol de la sesión.
 
@@ -30,9 +30,10 @@ Abrí http://localhost:8080 (Codespaces: puerto 8080 en la pestaña *Puertos*). 
 | `SERVICIOS_INCENTIVOS_URL` | incentivos | `…:8083` |
 | `SERVICIOS_NOTIFICACIONES_URL` | notificaciones | `…:8084` |
 | `SERVICIOS_LOGISTICA_URL` | logística | `…:8085` |
+| `SERVICIOS_LOGISTICA_GRPC` | logística por gRPC, para el mapa en vivo (`host:puerto`, sin `http://`) | `…:9095` |
 | `SERVICIOS_AUTENTICACION_URL` | autenticación | `…:8088` |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | login con Google | vacío (el botón no aparece) |
-| `DONATRACK_DEMO` | acceso de prueba sin contraseña (solo desarrollo) | `false` |
+| `AUTH_FRONTEND_KEY` | clave compartida con Autenticación y Notificaciones (al menos 32 caracteres, la misma en el back) | vacío (no se pueden vincular perfiles ni activar cuentas) |
 
 **Credenciales:** van siempre en `.env` o variables de entorno. `.env` está en `.gitignore`: nunca lo subas.
 
@@ -48,6 +49,20 @@ Abrí http://localhost:8080 (Codespaces: puerto 8080 en la pestaña *Puertos*). 
 | Donante | Inicio · Donar · Donaciones → Seguimiento · Avisos · Registro |
 | Entidad | Mi entidad (campañas y necesidades) → Nueva campaña / necesidad · Disponibles · Recepciones · Avisos · Registro de la entidad |
 
+## Entrega 7 · Mapa de seguimiento en vivo (gRPC)
+El mapa de una ruta (`/tracking/ruta/{id}`) ya no pregunta cada 15 segundos dónde está el camión: Logística **empuja** cada cambio.
+```
+Navegador ──SSE──► Front (SeguimientoController /en-vivo) ──gRPC SeguirRuta──► servicio-logistica :9095
+```
+- El navegador no habla gRPC: el servidor del front abre el flujo (`SeguimientoEnVivoGrpc`, con el JWT de la persona en la metadata) y le pasa cada actualización al mapa por **Server-Sent Events** (`EventSource`).
+- Eventos: `posicion` (mismo formato que `/posicion`, más el avance de las entregas), `fin` (la ruta terminó) y `falla` (401 recarga, 403 deja de seguir, otro vuelve a consultar).
+- Los permisos son los de siempre: antes de abrir el flujo se hace el mismo control que en `/posicion` (la persona donante, con Donaciones), y Logística los vuelve a controlar con el JWT.
+- **Respaldo:** si el navegador no soporta SSE, o el flujo no se puede abrir (Logística caída, demasiados mapas abiertos), el mapa vuelve solo a consultar `/posicion` cada 15 segundos.
+- Cada 25 segundos se manda un latido: si el navegador se fue sin avisar, se corta el flujo en Logística.
+- El contrato es una **copia** de `logistica.proto` del back (`src/main/proto/`): si cambia allá, hay que copiarlo acá.
+
+Además, si un servicio responde **429** (límite de pedidos de la Entrega 7), el aviso dice cuántos segundos esperar.
+
 ## Diseño
 Tokens en `static/css/tokens.css` (colores, tipografías Bricolage Grotesque + Instrument Sans, espacios, objetivo táctil mínimo de 48 px). Contraste AA, foco visible, navegación inferior en celular, loader si un pedido pasa los 300 ms, toasts, banners y modales.
 
@@ -60,17 +75,15 @@ src/main/java/ar/utn/donatrack/frontend/
 ├── donaciones/      controller/ (donante y entidad) · services/DonacionesApi
 ├── notificaciones/  controller/ (avisos de donante y entidad) · services/NotificacionesApi
 ├── incentivos/      services/IncentivosApi   (las métricas se ven en el panel del donante)
-├── logistica/       todavía sin pantallas (package-info explica dónde va lo nuevo)
+├── logistica/       controller/ (flota, ruta del chofer, recepción, revisión, seguimiento) · services/ (LogisticaApi, mapa en vivo)
 └── comun/           config/ · seguridad/ (sesión) · clientes/ApiClient · exceptions/ · util/ · controller/ (inicio, paneles, errores)
 
-src/main/resources/templates/   la misma división: autenticacion/ · donaciones/{donante,entidad}/ · notificaciones/ · comun/ (+ fragmentos/)
+src/main/resources/templates/   la misma división: autenticacion/ · donaciones/{donante,entidad}/ · logistica/ · notificaciones/ · comun/ (+ fragmentos/)
 src/main/resources/static/      css/ y js/ compartidos (tokens.css = diseño unificado)
 src/test/java/…                 espeja los paquetes
 ```
 **Regla para trabajar por separado:** cada integrante toca solo la carpeta de su servicio (Java y plantillas). Si necesita algo de otro servicio, lo pide por su `…Api`. Los dos paneles de inicio están en `comun/` porque juntan datos de donaciones e incentivos.
 
 ## Límites conocidos
-- No se compiló ni corrió en el entorno donde se escribió: es el primer build real.
-- Los servicios del back todavía no validan el JWT.
 - No hay recuperación de contraseña ni bloqueo por intentos fallidos.
 - Auditoría de accesibilidad (Lighthouse/axe, lector de pantalla) pendiente.

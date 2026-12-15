@@ -1,0 +1,208 @@
+# Tercer archivo: back/docker-compose.yml + back/docker-compose.observabilidad.yml
+# + este overlay. Ambos repositorios deben estar en carpetas hermanas.
+# Las rutas se resuelven desde donatrack/ del backend (el primer Compose).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    ports: !reset []
+    logging: *logging
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generar deploy/azure/.env}
+
+  postgres-autenticacion:
+    restart: unless-stopped
+    logging: *logging
+
+  rabbitmq:
+    ports: !override ["127.0.0.1:15672:15672"]
+    logging: *logging
+    environment:
+      RABBITMQ_DEFAULT_USER: donatrack
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Generar deploy/azure/.env}
+
+  mongo:
+    ports: !reset []
+    logging: *logging
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.5"]
+
+  servicio-autenticacion:
+    restart: unless-stopped
+    ports: !override ["127.0.0.1:8088:8088"]
+    logging: *logging
+    environment:
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Generar deploy/azure/.env}
+      AUTH_ADMINISTRADOR_EMAIL: ${AUTH_ADMINISTRADOR_EMAIL:?Completar administrador}
+      AUTH_ADMINISTRADOR_PASSWORD: ${AUTH_ADMINISTRADOR_PASSWORD:?Generar deploy/azure/.env}
+      AUTH_FRONTEND_KEY: ${AUTH_FRONTEND_KEY:?Generar deploy/azure/.env}
+      FRONTEND_URL: https://${PUBLIC_HOST:?Completar nombre DNS}
+      AUTH_ENLACE_EN_LOG: "false"
+      MAIL_FROM: ${MAIL_FROM:-${MAIL_USERNAME:-}}
+      JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m
+
+  servicio-donaciones:
+    ports: !override ["127.0.0.1:8081:8081"]
+    logging: *logging
+    environment:
+      spring.datasource.password: ${POSTGRES_PASSWORD:?Generar deploy/azure/.env}
+      spring.rabbitmq.username: donatrack
+      spring.rabbitmq.password: ${RABBITMQ_PASSWORD:?Generar deploy/azure/.env}
+      donaciones.notificaciones.url-frontend: https://${PUBLIC_HOST:?Completar nombre DNS}
+      JAVA_TOOL_OPTIONS: -Xms64m -Xmx384m
+
+  servicio-notificaciones:
+    ports: !override ["127.0.0.1:8084:8084", "127.0.0.1:9094:9094"]
+    logging: *logging
+    environment:
+      spring.datasource.password: ${POSTGRES_PASSWORD:?Generar deploy/azure/.env}
+      spring.rabbitmq.username: donatrack
+      spring.rabbitmq.password: ${RABBITMQ_PASSWORD:?Generar deploy/azure/.env}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_SMS_FROM: ${TWILIO_SMS_FROM:-}
+      TWILIO_WHATSAPP_FROM: ${TWILIO_WHATSAPP_FROM:-}
+      JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m
+
+  servicio-incentivos:
+    ports: !override ["127.0.0.1:8083:8083"]
+    logging: *logging
+    environment:
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Generar deploy/azure/.env}
+      SPRING_RABBITMQ_USERNAME: donatrack
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Generar deploy/azure/.env}
+      INTEGRACIONES_N8N_WEBHOOK_URL: http://n8n:5678/webhook/insignia-obtenida
+      JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m
+
+  servicio-logistica:
+    ports: !override ["127.0.0.1:8085:8085", "127.0.0.1:9095:9095"]
+    logging: *logging
+    environment:
+      JAVA_TOOL_OPTIONS: -Xms64m -Xmx384m
+
+  servicio-broker-logistica:
+    ports: !override ["127.0.0.1:8087:8087"]
+    logging: *logging
+    environment:
+      JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m
+
+  servicio-logistica-externa:
+    restart: unless-stopped
+    ports: !override ["127.0.0.1:8086:8086"]
+    logging: *logging
+    environment:
+      # El front consulta este proveedor desde el servidor, por la red interna.
+      LOGISTICA_EXTERNA_TRACKING_BASE_URL: http://servicio-logistica-externa:8086/api/v1/envios/
+      JAVA_TOOL_OPTIONS: -Xms64m -Xmx192m
+
+  donatrack-frontend:
+    build:
+      context: ../../TP-ANUAL-DISENIO-FRONTEND-2026
+    restart: unless-stopped
+    logging: *logging
+    labels:
+      donatrack.logs: "true"
+    environment:
+      SERVICIOS_DONACIONES_URL: http://servicio-donaciones:8081
+      SERVICIOS_INCENTIVOS_URL: http://servicio-incentivos:8083
+      SERVICIOS_NOTIFICACIONES_URL: http://servicio-notificaciones:8084
+      SERVICIOS_LOGISTICA_URL: http://servicio-logistica:8085
+      SERVICIOS_LOGISTICA_EXTERNA_URL: http://servicio-logistica-externa:8086
+      SERVICIOS_AUTENTICACION_URL: http://servicio-autenticacion:8088
+      SERVICIOS_LOGISTICA_GRPC: servicio-logistica:9095
+      GRPC_NOTIFICACIONES_HOST: servicio-notificaciones
+      GRPC_NOTIFICACIONES_PUERTO: "9094"
+      AUTH_FRONTEND_KEY: ${AUTH_FRONTEND_KEY:?Generar deploy/azure/.env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
+      SPRING_THYMELEAF_CACHE: "true"
+      JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m
+    networks: [donatrack-net]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logging
+    ports: ["80:80", "443:443"]
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?Completar nombre DNS}
+    volumes:
+      - ../../TP-ANUAL-DISENIO-FRONTEND-2026/deploy/azure/Caddyfile:/etc/caddy/Caddyfile:ro
+      - datos-caddy:/data
+      - config-caddy:/config
+    depends_on: [donatrack-frontend]
+    networks: [donatrack-net]
+
+  grafana:
+    ports: !override ["127.0.0.1:3000:3000"]
+    logging: *logging
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Generar deploy/azure/.env}
+      # Solo se abre por un tunel SSH en http://localhost:3000.
+      GF_SERVER_ROOT_URL: http://localhost:3000/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "false"
+      GF_SECURITY_COOKIE_SECURE: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+
+  prometheus:
+    ports: !override ["127.0.0.1:9090:9090"]
+    logging: *logging
+
+  alertmanager:
+    ports: !override ["127.0.0.1:9093:9093"]
+    logging: *logging
+
+  zipkin:
+    ports: !override ["127.0.0.1:9411:9411"]
+    logging: *logging
+    environment:
+      JAVA_OPTS: -Xms64m -Xmx256m
+
+  loki:
+    logging: *logging
+
+  promtail:
+    logging: *logging
+
+  autoheal:
+    logging: *logging
+
+  n8n:
+    image: ${N8N_IMAGE:-docker.n8n.io/n8nio/n8n:3.5.5}
+    restart: unless-stopped
+    logging: *logging
+    ports: ["127.0.0.1:5678:5678"]
+    environment:
+      GENERIC_TIMEZONE: America/Argentina/Buenos_Aires
+      TZ: America/Argentina/Buenos_Aires
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Generar deploy/azure/.env}
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      # El workflow existente lee $env.DISCORD_WEBHOOK_URL.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+      # El editor solo se abre por tunel SSH en localhost; no se publica en Internet.
+      N8N_HOST: localhost
+      N8N_PROTOCOL: http
+      N8N_SECURE_COOKIE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      EXECUTIONS_DATA_MAX_AGE: "168"
+      NODE_OPTIONS: --max-old-space-size=384
+    volumes:
+      - datos-n8n:/home/node/.n8n
+      - ./servicio-incentivos/n8n:/workflows:ro
+    networks: [donatrack-net]
+
+volumes:
+  datos-caddy:
+  config-caddy:
+  datos-n8n:

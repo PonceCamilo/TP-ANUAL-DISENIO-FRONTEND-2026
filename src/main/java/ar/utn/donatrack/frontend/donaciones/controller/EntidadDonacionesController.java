@@ -1,6 +1,7 @@
 package ar.utn.donatrack.frontend.donaciones.controller;
 
 import ar.utn.donatrack.frontend.comun.exceptions.ApiException;
+import ar.utn.donatrack.frontend.autenticacion.services.AuthClient;
 import ar.utn.donatrack.frontend.comun.seguridad.SesionUsuario;
 import ar.utn.donatrack.frontend.comun.util.Mapas;
 import ar.utn.donatrack.frontend.donaciones.services.DonacionesApi;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 /** Pantallas de la entidad que vienen de servicio-donaciones: campañas, necesidades, donaciones a recibir y registro. */
@@ -29,8 +31,11 @@ import jakarta.servlet.http.HttpSession;
 public class EntidadDonacionesController {
 
     private final DonacionesApi api;
+    private final AuthClient autenticacion;
+    private static final String PERFIL_PENDIENTE = "perfilPendienteDeVincular";
 
-    public EntidadDonacionesController(DonacionesApi api) {
+    public EntidadDonacionesController(DonacionesApi api, AuthClient autenticacion) {
+        this.autenticacion = autenticacion;
         this.api = api;
     }
 
@@ -40,7 +45,6 @@ public class EntidadDonacionesController {
 
     private UUID entidadId(HttpSession s) {
         SesionUsuario u = usuario(s);
-        api.resolverIdentidad(u);
         return u.getEntidadId();
     }
 
@@ -85,25 +89,30 @@ public class EntidadDonacionesController {
     @PostMapping("/campanias/{campaniaId}/necesidades")
     public String crearNecesidad(@PathVariable UUID campaniaId, @RequestParam String nombre,
                                  @RequestParam(required = false) String descripcion,
-                                 @RequestParam int cantidadObjetivo, @RequestParam String tipo,
+                                 @RequestParam String subcategoria,
+                                 @RequestParam(required = false) String subcategoriaOtra,
+                                 @RequestParam String cantidadObjetivo, @RequestParam String tipo,
                                  @RequestParam(required = false) String periodo,
+                                 @RequestParam(required = false) String unidad,
+                                 @RequestParam(required = false) String subtipo,
+                                 @RequestParam(required = false) String subtipoOtro,
                                  HttpSession sesion, RedirectAttributes flash) {
         UUID id = entidadId(sesion);
         if (id == null) {
             return "redirect:/entidad/registro";
         }
-        Map<String, Object> cuerpo = new LinkedHashMap<>();
-        cuerpo.put("tipo", "RECURRENTE".equals(tipo) ? "RECURRENTE" : "EXTRAORDINARIA");
-        cuerpo.put("nombre", nombre.trim());
-        cuerpo.put("descripcion", descripcion == null ? "" : descripcion.trim());
-        cuerpo.put("cantidadObjetivo", cantidadObjetivo);
-        if ("RECURRENTE".equals(tipo)) {
-            cuerpo.put("periodo", periodo == null || periodo.isBlank() ? "MENSUAL" : periodo);
+        String volverAlFormulario = "/entidad/campanias/" + campaniaId + "/necesidades/nueva";
+        Map<String, Object> cuerpo;
+        try {
+            cuerpo = FormularioNecesidad.cuerpo(nombre, descripcion, subcategoria, subcategoriaOtra,
+                    cantidadObjetivo, tipo, periodo, unidad, subtipo, subtipoOtro);
+        } catch (IllegalArgumentException e) {
+            return Administracion.error(flash, e.getMessage(), volverAlFormulario);
         }
         try {
             api.crearNecesidad(id, campaniaId, cuerpo);
         } catch (ApiException e) {
-            return volverConError(flash, e, "/entidad/campanias/" + campaniaId + "/necesidades/nueva");
+            return volverConError(flash, e, volverAlFormulario);
         }
         return conExito(flash, "Necesidad agregada a la campaña.", "/entidad/panel");
     }
@@ -124,52 +133,85 @@ public class EntidadDonacionesController {
     }
 
     @GetMapping("/recepciones")
-    public String recepciones(HttpSession sesion, Model model) {
+    public String recepciones(@RequestParam(defaultValue = "") String estado, HttpSession sesion,
+                              HttpServletResponse respuesta, Model model) {
+        // Después de confirmar, el navegador no tiene que mostrar la lista que tenía en caché.
+        respuesta.setHeader("Cache-Control", "no-store");
         UUID id = entidadId(sesion);
         if (id == null) {
             return "redirect:/entidad/registro";
         }
-        model.addAttribute("donaciones", api.donacionesHaciaEntidad(id));
+        // Entrega 6: filtro por estado; desde cada fila se sigue la entrega y se confirma la recepción.
+        List<Map<String, Object>> todas = api.donacionesHaciaEntidad(id);
+        model.addAttribute("donaciones", estado.isBlank() ? todas
+                : todas.stream().filter(d -> estado.equals(Mapas.texto(d, "estado"))).toList());
+        model.addAttribute("estado", estado);
+        model.addAttribute("hayAlguna", !todas.isEmpty());
         model.addAttribute("seccion", "recepciones");
         return "donaciones/entidad/recepciones";
     }
 
-    /** Donaciones en depósito para las que esta entidad aparece como candidata. */
-    @GetMapping("/disponibles")
-    public String disponibles(HttpSession sesion, Model model) {
+    /**
+     * Entrega 7: una recepción, con lo que Donaciones ya guarda: qué llegó, cuándo, las
+     * fotos, el transporte y el historial. Antes "Ver la recepción" abría la página de
+     * Logística, que solo conoce los envíos de la flota propia: con la logística externa
+     * mostraba "Esta donación no tiene una entrega".
+     */
+    @GetMapping("/recepciones/{donacionId}")
+    public String recepcion(@PathVariable UUID donacionId, HttpSession sesion, Model model, RedirectAttributes flash) {
         UUID id = entidadId(sesion);
         if (id == null) {
             return "redirect:/entidad/registro";
         }
-        List<Map<String, Object>> aptas = new ArrayList<>();
-        for (Map<String, Object> d : api.donacionesEnDeposito()) {
-            Map<String, Object> cand = api.candidatos(UUID.fromString(Mapas.texto(d, "id")));
-            boolean candidata = Mapas.lista(cand.get("porCompatibilidad")).stream()
-                    .anyMatch(e -> String.valueOf(id).equals(Mapas.texto(e, "id")))
-                    || Mapas.lista(cand.get("porSubatendidos")).stream()
-                    .anyMatch(e -> String.valueOf(id).equals(Mapas.texto(e, "id")));
-            if (candidata) {
-                aptas.add(d);
-            }
+        Map<String, Object> donacion;
+        try {
+            donacion = api.donacion(donacionId);
+        } catch (ApiException e) {
+            donacion = null;
         }
-        model.addAttribute("donaciones", aptas);
-        model.addAttribute("seccion", "disponibles");
-        return "donaciones/entidad/disponibles";
+        // El servicio ya no deja leer donaciones ajenas; igual se controla acá, por si cambió de destino.
+        if (donacion == null || !id.toString().equals(Mapas.texto(donacion, "idEntidadBeneficiaria"))) {
+            flash.addFlashAttribute("toastTipo", "error");
+            flash.addFlashAttribute("toast", "No encontramos esa donación entre las de tu entidad.");
+            return "redirect:/entidad/recepciones";
+        }
+        model.addAttribute("donacion", donacion);
+        model.addAttribute("fechaEntrega", fechaYHora(Mapas.texto(donacion, "fechaEntrega")));
+        model.addAttribute("fotos", fotos(donacion.get("fotosEntrega")));
+        model.addAttribute("historial", Mapas.lista(donacion.get("historialEstados")));
+        model.addAttribute("seccion", "recepciones");
+        return "donaciones/entidad/recepcion";
     }
 
-    @PostMapping("/disponibles/{donacionId}/aceptar")
-    public String aceptar(@PathVariable UUID donacionId, HttpSession sesion, RedirectAttributes flash) {
-        UUID id = entidadId(sesion);
-        if (id == null) {
-            return "redirect:/entidad/registro";
+    /** "2026-11-20T15:30:00" → "20/11/2026 15:30"; vacío si no hay fecha. */
+    static String fechaYHora(String valor) {
+        if (valor == null || valor.length() < 16) {
+            return "";
         }
         try {
-            api.asignar(donacionId, id);
-        } catch (ApiException e) {
-            return volverConError(flash, e, "/entidad/disponibles");
+            return java.time.LocalDateTime.parse(valor)
+                    .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+        } catch (java.time.format.DateTimeParseException e) {
+            return "";
         }
-        return conExito(flash, "Aceptaste la donación. Logística coordinará la entrega.", "/entidad/recepciones");
     }
+
+    /** Las URLs de las fotos que son enlaces web: llegan con el aviso de Logística y van a un href. */
+    static List<String> fotos(Object valor) {
+        if (!(valor instanceof List<?> lista)) {
+            return List.of();
+        }
+        return lista.stream().filter(x -> x != null).map(x -> String.valueOf(x).strip())
+                .filter(url -> url.matches("https?://\\S+")).toList();
+    }
+
+    /*
+     * Entrega 6: "Disponibles" (la entidad veía las donaciones compatibles y podía
+     * aceptarlas) se eliminó. El requisito 17 dice que la entidad final la elige
+     * la administración a partir de los algoritmos, y servicio-donaciones solo
+     * deja asignar a la administración. Las donaciones asignadas a la entidad se
+     * ven en Recepciones.
+     */
 
     @GetMapping("/registro")
     public String registro(HttpSession sesion, Model model) {
@@ -186,10 +228,24 @@ public class EntidadDonacionesController {
                             @RequestParam String calle, @RequestParam int numero, @RequestParam String codigoPostal,
                             @RequestParam String localidad, @RequestParam String provincia,
                             @RequestParam(required = false) String telefono,
+                            @RequestParam(required = false) String latitud,
+                            @RequestParam(required = false) String longitud,
                             HttpSession sesion, RedirectAttributes flash) {
         SesionUsuario u = usuario(sesion);
-        // El email de la cuenta queda como contacto y como email del representante:
-        // así el front reconoce a la entidad la próxima vez que entre.
+        if (u.getEntidadId() != null) {
+            return "redirect:/entidad/panel";
+        }
+        // Entrega 6: la ubicación (opcional) pone a la entidad en el mapa de donaciones entregadas.
+        Map<String, Object> ubicacion;
+        try {
+            ubicacion = Ubicacion.desde(latitud, longitud);
+        } catch (IllegalArgumentException e) {
+            flash.addFlashAttribute("toastTipo", "error");
+            flash.addFlashAttribute("toast", e.getMessage());
+            return "redirect:/entidad/registro";
+        }
+        String clavePendiente = PERFIL_PENDIENTE + u.getRol() + u.getEmail();
+        // El email de la cuenta queda como contacto y email del representante.
         List<Map<String, Object>> contactos = new ArrayList<>();
         contactos.add(Map.of("tipo", "EMAIL", "valor", u.getEmail()));
         if (telefono != null && !telefono.isBlank()) {
@@ -197,15 +253,23 @@ public class EntidadDonacionesController {
         }
         Map<String, Object> cuerpo = new LinkedHashMap<>();
         cuerpo.put("razonSocial", razonSocial.trim());
-        cuerpo.put("direccion", Map.of(
+        Map<String, Object> direccion = new LinkedHashMap<>(Map.of(
                 "calle", calle.trim(), "numero", numero, "codigoPostal", codigoPostal.trim(),
                 "localidad", Map.of("nombre", localidad.trim(), "provincia", Map.of("nombre", provincia.trim()))));
+        direccion.putAll(ubicacion);
+        cuerpo.put("direccion", direccion);
         cuerpo.put("contactos", contactos);
         cuerpo.put("representantes", List.of(Map.of(
                 "nombre", representanteNombre.trim(), "apellido", representanteApellido.trim(), "email", u.getEmail())));
         try {
-            api.crearEntidad(cuerpo);
-            u.setEntidadId(null);
+            autenticacion.exigirVinculacionConfigurada();
+            UUID id = (UUID) sesion.getAttribute(clavePendiente);
+            if (id == null) {
+                id = api.crearEntidad(cuerpo);
+                sesion.setAttribute(clavePendiente, id);
+            }
+            sesion.setAttribute(SesionUsuario.ATRIBUTO, autenticacion.vincularPerfil(u, id));
+            sesion.removeAttribute(clavePendiente);
         } catch (ApiException e) {
             return volverConError(flash, e, "/entidad/registro");
         }

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{comun/fragmentos/base :: pagina(${area}, ~{::main})}">
+<body>
+<main id="contenido" tabindex="-1">
+  <div class="contenedor">
+    <section class="portada" aria-labelledby="titulo-area">
+      <h1 id="titulo-area" th:text="${area}">Área interna</h1>
+      <p th:text="${descripcionArea}">Área interna de DonaTrack</p>
+    </section>
+    <div class="seccion" th:if="${usuario.rol == 'ADMINISTRADOR'}">
+      <p class="fila">
+        <a class="btn btn-secundario" th:href="@{/admin/flota}" data-carga>Camiones</a>
+        <a class="btn btn-secundario" th:href="@{/admin/entregas/no-recibidas}" data-carga>Entregas no recibidas</a>
+        <form th:action="@{/admin/replanificar}" method="post" data-carga>
+          <button class="btn btn-secundario" type="submit" data-cargando="Armando rutas…">Armar rutas del depósito</button>
+        </form>
+      </p>
+      <p class="suave chico">Arma una ruta nueva con las entregas que ya volvieron al depósito y cuya ruta anterior terminó.</p>
+    </div>
+    <section class="tarjeta seccion" th:if="${usuario.rol == 'CHOFER'}">
+      <h2>Mi camión</h2>
+      <p th:if="${camionAsignado == null}">Todavía no tenés un camión asignado. Cuando administración te asigne uno, tu reparto aparece en Mi ruta.</p>
+      <div th:if="${camionAsignado != null}">
+        <p th:if="${patenteAsignada != null}" th:text="|Patente ${patenteAsignada}|">Patente</p>
+        <p th:if="${patenteNoDisponible}">No pudimos leer la patente. Igual podés abrir tu ruta.</p>
+        <a class="btn btn-sol" th:href="@{/chofer/mi-ruta}" data-carga>Mi ruta</a>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

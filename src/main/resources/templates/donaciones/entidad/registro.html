@@ -6,7 +6,7 @@
     <div class="encabezado-pagina"><div><h1>Registrá tu entidad</h1>
       <p>Con estos datos las donaciones pueden asignarse a tu entidad y avisarte cuando lleguen.</p></div></div>
 
-    <form class="formulario tarjeta" method="post" th:action="@{/entidad/registro}" data-carga>
+    <form class="formulario tarjeta" method="post" th:action="@{/entidad/registro}" data-carga data-recordar>
       <div class="campo">
         <label for="razonSocial">Nombre de la entidad <span class="requerido" aria-hidden="true">*</span></label>
         <input id="razonSocial" name="razonSocial" required maxlength="120" placeholder="Ej.: Comedor Los Pibes">
@@ -19,7 +19,7 @@
           <div class="campo"><label for="representanteApellido">Apellido <span class="requerido" aria-hidden="true">*</span></label>
             <input id="representanteApellido" name="representanteApellido" required autocomplete="family-name"></div>
         </div>
-        <p class="ayuda">Usamos tu email (<strong th:text="${usuario.email}"></strong>) para los avisos.</p>
+        <p class="ayuda">Usamos tu email (<strong th:text="${usuario.email}"></strong>) para las notificaciones.</p>
       </fieldset>
       <fieldset class="campo">
         <legend>Dirección</legend>
@@ -27,9 +27,17 @@
           <div class="campo"><label for="calle">Calle <span class="requerido" aria-hidden="true">*</span></label><input id="calle" name="calle" required></div>
           <div class="campo"><label for="numero">Número <span class="requerido" aria-hidden="true">*</span></label><input id="numero" name="numero" type="number" min="0" required></div>
           <div class="campo"><label for="codigoPostal">Código postal <span class="requerido" aria-hidden="true">*</span></label><input id="codigoPostal" name="codigoPostal" required autocomplete="postal-code"></div>
-          <div class="campo"><label for="localidad">Localidad <span class="requerido" aria-hidden="true">*</span></label><input id="localidad" name="localidad" required></div>
-          <div class="campo"><label for="provincia">Provincia <span class="requerido" aria-hidden="true">*</span></label><input id="provincia" name="provincia" required></div>
+          <th:block th:replace="~{comun/fragmentos/ubicacion :: provincia-localidad(true)}"></th:block>
         </div>
+      </fieldset>
+      <fieldset class="campo">
+        <legend class="fila">Ubicación en el mapa <span class="suave" style="font-weight:500">(opcional)</span>
+          <span th:replace="~{comun/fragmentos/componentes :: ayuda('ubicacion', 'Con la ubicación, las donaciones que recibas aparecen en el mapa de la página de inicio. Podés usar tu ubicación actual.')}"></span></legend>
+        <input type="hidden" id="latitud" name="latitud">
+        <input type="hidden" id="longitud" name="longitud">
+        <button type="button" class="btn btn-secundario" id="usar-ubicacion">
+          <svg th:replace="~{comun/fragmentos/componentes :: ic('pin')}"></svg>Usar mi ubicación actual</button>
+        <p id="ubicacion-estado" class="ayuda" role="status" aria-live="polite"></p>
       </fieldset>
       <div class="campo">
         <label for="telefono">Teléfono <span class="suave" style="font-weight:500">(opcional)</span></label>
@@ -37,6 +45,27 @@
       </div>
       <button type="submit" class="btn btn-sol btn-grande" data-cargando="Guardando…">Guardar y continuar</button>
     </form>
+    <script>
+      // Completa latitud y longitud con la ubicación del navegador, si la persona lo permite.
+      (function () {
+        var boton = document.getElementById('usar-ubicacion');
+        var estado = document.getElementById('ubicacion-estado');
+        if (!boton || !navigator.geolocation) {
+          if (boton) { boton.hidden = true; }
+          return;
+        }
+        boton.addEventListener('click', function () {
+          estado.textContent = 'Buscando tu ubicación…';
+          navigator.geolocation.getCurrentPosition(function (posicion) {
+            document.getElementById('latitud').value = posicion.coords.latitude.toFixed(6);
+            document.getElementById('longitud').value = posicion.coords.longitude.toFixed(6);
+            estado.textContent = 'Listo: cargamos tu ubicación actual.';
+          }, function () {
+            estado.textContent = 'No pudimos obtener tu ubicación. Revisá los permisos del navegador y volvé a intentarlo. Podés continuar sin agregarla.';
+          }, { timeout: 10000 });
+        });
+      })();
+    </script>
   </div>
 </main>
 </body>

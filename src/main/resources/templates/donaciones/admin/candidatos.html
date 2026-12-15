@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{comun/fragmentos/base :: pagina('Elegir entidad', ~{::main})}">
+<body>
+<main id="contenido" tabindex="-1">
+  <div class="contenedor admin-asignacion">
+    <nav th:replace="~{donaciones/admin/fragmentos :: pestanias(${pestania})}"></nav>
+    <nav class="migas" aria-label="Ruta"><a th:href="@{/admin/donaciones/{id}(id=${donacion.id})}" data-carga><svg th:replace="~{comun/fragmentos/componentes :: ic('arrow-left')}"></svg>Volver a la donación</a></nav>
+
+    <div class="encabezado-pagina">
+      <div>
+        <h1>¿A qué entidad va?</h1>
+        <p>
+          <strong th:text="${donacion.descripcion}">Ropa de abrigo</strong> ·
+          <span th:text="${@categorias.subcategoriaDe(donacion)}">Abrigo</span>.
+          Las entidades están ordenadas de la más a la menos recomendada, juntando lo que dice cada algoritmo.
+        </p>
+      </div>
+      <a class="btn btn-secundario" th:if="${asignable}" th:href="@{${'/admin/donaciones/' + donacion.id + '#dividir'}}" data-carga>
+        <svg th:replace="~{comun/fragmentos/componentes :: ic('box')}"></svg>Repartir entre varias</a>
+    </div>
+
+    <div class="banner banner-aviso" role="status" th:if="${!asignable}" style="margin-bottom: var(--s-4)">
+      <svg th:replace="~{comun/fragmentos/componentes :: ic('alert')}"></svg>
+      <div>Esta donación ya no está en depósito: solo se puede asignar una donación en depósito.</div>
+    </div>
+
+    <section class="tarjeta" th:if="${!candidatas.isEmpty()}" aria-labelledby="t-candidatas">
+      <h2 id="t-candidatas" style="font-size: var(--t-lg)">Entidades candidatas</h2>
+      <ol class="lista lista-candidatas">
+        <li class="item item-candidata" th:each="e, ei : ${candidatas}">
+          <div class="item-cuerpo">
+            <span class="icono-circulo" th:text="${ei.count}" aria-hidden="true">1</span>
+            <div>
+              <p class="item-titulo" style="margin:0">
+                <span class="solo-lectores" th:text="'Puesto ' + ${ei.count} + ': '"></span>
+                <a th:href="@{/admin/entidades/{id}(id=${e.id})}" th:text="${e.razonSocial}" data-carga>Comedor Los Pibes</a>
+                <span class="estado estado-ok" th:if="${e.recomendada}" title="La proponen todos los algoritmos">Recomendada</span>
+              </p>
+              <p class="suave chico" style="margin:0" th:if="${!#strings.isEmpty(e.localidad)}"
+                 th:text="${e.localidad} + (${#strings.isEmpty(e.provincia)} ? '' : ', ' + ${e.provincia})">Morón, Buenos Aires</p>
+              <p class="chico" style="margin: var(--s-1) 0 0">
+                <th:block th:each="p, pi : ${e.puestos}"><span th:text="${p.algoritmo} + ': ' + (${p.puesto} > 0 ? 'puesto ' + ${p.puesto} : 'no la propone')">Compatibilidad: puesto 1</span><span th:if="${!pi.last}"> · </span></th:block>
+              </p>
+              <ul class="necesidades-candidata" th:if="${!e.necesidades.isEmpty()}">
+                <li th:each="n : ${e.necesidades}">
+                  <strong th:text="${n.nombre}">Arroz</strong>:
+                  le faltan <span th:text="${@etiquetas.cantidad(n.falta)} + ' ' + (${#strings.isEmpty(n.unidad)} ? 'unidades' : ${n.unidad})">20 kg</span>
+                  <span class="suave" th:text="'(recibió ' + ${@etiquetas.cantidad(n.recibida)} + ' de ' + ${@etiquetas.cantidad(n.objetivo)} + ')'">(recibió 10 de 30)</span>
+                </li>
+              </ul>
+              <p class="suave chico" style="margin:0" th:if="${e.necesidades.isEmpty()}">No tiene una necesidad abierta de esta subcategoría.</p>
+              <details class="admin-necesidades">
+                <summary>Ver necesidades y campañas</summary>
+                <p class="suave chico" th:unless="${e.necesidadesDisponibles}" role="status">No pudimos cargar el detalle de las necesidades.</p>
+                <p class="suave chico" th:if="${e.necesidadesDisponibles and e.todasLasNecesidades.isEmpty()}">Esta entidad todavía no tiene necesidades cargadas.</p>
+                <ul class="lista" th:if="${!e.todasLasNecesidades.isEmpty()}">
+                  <li class="admin-necesidad" th:each="n : ${e.todasLasNecesidades}">
+                    <div class="fila espaciado">
+                      <strong th:text="${n.nombre}">Arroz</strong>
+                      <span class="estado estado-ok" th:if="${n.satisfecha}">Cubierta</span>
+                      <span class="estado" th:unless="${n.satisfecha}" th:text="|Faltan ${@etiquetas.cantidad(n.falta)} ${n.unidad}|">Faltan 20 kg</span>
+                    </div>
+                    <p class="suave chico" th:text="|${n.campania} · ${@categorias.subcategoriaDe(n)} · ${n.tipo}|">Campaña · Alimentos</p>
+                    <p class="chico" th:if="${!#strings.isEmpty(n.descripcion)}" th:text="${n.descripcion}">Descripción</p>
+                    <progress class="incentivos-progreso" max="100" th:value="${n.porcentaje}"
+                              th:aria-label="|Avance de ${n.nombre}|"></progress>
+                    <p class="suave chico" th:text="|Recibió ${@etiquetas.cantidad(n.recibida)} de ${@etiquetas.cantidad(n.objetivo)} ${n.unidad} · ${n.porcentaje}%|">Recibió 10 de 30 kg</p>
+                  </li>
+                </ul>
+                <a class="btn btn-secundario btn-chico" th:href="@{/admin/entidades/{id}(id=${e.id})}" data-carga>Ver entidad completa</a>
+              </details>
+            </div>
+          </div>
+          <form th:if="${asignable}" method="post" th:action="@{/admin/donaciones/{id}/asignar(id=${donacion.id})}" data-carga>
+            <input type="hidden" name="entidadId" th:value="${e.id}">
+            <input type="hidden" name="razonSocial" th:value="${e.razonSocial}">
+            <button class="btn" th:classappend="${ei.first} ? 'btn-sol' : 'btn-secundario'" type="submit" data-cargando="Asignando…"
+                    th:aria-label="'Asignar a ' + ${e.razonSocial}">Asignar</button>
+          </form>
+        </li>
+      </ol>
+    </section>
+
+    <th:block th:if="${candidatas.isEmpty()}">
+      <div th:replace="~{comun/fragmentos/componentes :: vacio('search', 'No hay entidades candidatas', 'Ninguna entidad tiene necesidades abiertas que coincidan con esta donación por ahora.', null, null)}"></div>
+    </th:block>
+    <div class="fila seccion">
+      <a class="btn btn-secundario" th:href="@{/admin/entidades}" data-carga><svg th:replace="~{comun/fragmentos/componentes :: ic('building')}"></svg>Consultar entidades</a>
+      <a class="btn btn-secundario" th:href="@{/admin/entidades/necesidades}" data-carga><svg th:replace="~{comun/fragmentos/componentes :: ic('target')}"></svg>Consultar todas las necesidades</a>
+    </div>
+  </div>
+</main>
+</body>
+</html>

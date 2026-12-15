@@ -44,6 +44,26 @@ class EtiquetasTest {
     }
 
     @Test
+    void unaCorreccionSeNombraPorLoQueHizoYUnCambioDeEstadoPorElEstado() {
+        var correccion = new java.util.HashMap<String, Object>();
+        correccion.put("estadoPrevio", "EN_DEPOSITO");
+        correccion.put("estado", "EN_DEPOSITO");
+        correccion.put("nombreTransicion", "Corrección de datos");
+        assertEquals("Corrección de datos", Etiquetas.movimiento(correccion));
+
+        var asignacion = new java.util.HashMap<String, Object>();
+        asignacion.put("estadoPrevio", "EN_DEPOSITO");
+        asignacion.put("estado", "ASIGNACION_REALIZADA");
+        asignacion.put("nombreTransicion", "asignar");
+        assertEquals("Entidad asignada", Etiquetas.movimiento(asignacion));
+
+        var inicial = new java.util.HashMap<String, Object>();
+        inicial.put("estadoPrevio", null);
+        inicial.put("estado", "EN_DEPOSITO");
+        assertEquals("En depósito", Etiquetas.movimiento(inicial));
+    }
+
+    @Test
     void unaEntregaFallidaMarcaProblemaEnLaParadaEnCamino() {
         var pasos = Etiquetas.recorrido("ENTREGA_FALLIDA");
         assertEquals("actual fallo", pasos.get(3).getClase());

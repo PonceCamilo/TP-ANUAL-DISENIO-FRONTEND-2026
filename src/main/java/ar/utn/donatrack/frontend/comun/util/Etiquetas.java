@@ -1,6 +1,10 @@
 package ar.utn.donatrack.frontend.comun.util;
 
 
+import java.time.DateTimeException;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -26,14 +30,68 @@ public final class Etiquetas {
             "EN_DEPOSITO", "ASIGNACION_REALIZADA", "LISTA_PARA_ENTREGAR", "EN_TRASLADO", "ENTREGADA");
     private static final List<String> ICONOS_PARADAS = List.of(
             "warehouse", "pin", "box", "truck", "check");
+    /** Los servicios en Docker corren en UTC y mandan la hora sin zona. */
+    private static final ZoneId UTC = ZoneId.of("UTC");
+    private static final ZoneId ARGENTINA = ZoneId.of("America/Argentina/Buenos_Aires");
+    private static final DateTimeFormatter SALIDA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private Etiquetas() {}
+
+    /**
+     * Entrega 7: una cantidad como se lee en Argentina y sin ceros de más ("20", "4,5",
+     * "1.250,75"). El JSON del servicio llega como Double y se vería "20.0".
+     */
+    public static String cantidad(Object valor) {
+        return Cantidades.enTexto(valor);
+    }
+
+    /**
+     * Hora de un servicio (UTC, sin zona) como se lee en Argentina: "2026-12-04 19:28".
+     * Si no se puede interpretar, se muestra el texto recortado.
+     */
+    public static String fechaHora(Object valor) {
+        if (valor == null) {
+            return null;
+        }
+        String texto = String.valueOf(valor).trim().replace(' ', 'T');
+        if (texto.isEmpty()) {
+            return null;
+        }
+        int fraccion = texto.indexOf('.');
+        if (fraccion > 0) {
+            texto = texto.substring(0, fraccion);
+        }
+        if (texto.endsWith("Z")) {
+            texto = texto.substring(0, texto.length() - 1);
+        }
+        try {
+            LocalDateTime local = LocalDateTime.parse(texto.length() >= 19 ? texto.substring(0, 19) : texto);
+            return local.atZone(UTC).withZoneSameInstant(ARGENTINA).format(SALIDA);
+        } catch (DateTimeException e) {
+            return texto.length() >= 16 ? texto.substring(0, 16).replace('T', ' ') : texto;
+        }
+    }
 
     public static String estado(String codigo) {
         if (codigo == null) {
             return "";
         }
         return ESTADOS.getOrDefault(codigo, codigo.replace('_', ' ').toLowerCase());
+    }
+
+    /**
+     * Entrega 7: el título de un movimiento del historial. Casi siempre es el estado al
+     * que llegó; un movimiento que no cambia de estado (una corrección de datos en el
+     * depósito) se nombra por lo que hizo: "Corrección de datos".
+     */
+    public static String movimiento(Map<String, Object> cambio) {
+        Object estado = cambio.get("estado");
+        Object previo = cambio.get("estadoPrevio");
+        Object nombre = cambio.get("nombreTransicion");
+        if (estado != null && estado.equals(previo) && nombre != null && !String.valueOf(nombre).isBlank()) {
+            return String.valueOf(nombre);
+        }
+        return estado(estado == null ? null : String.valueOf(estado));
     }
 
     /** Variante visual del estado: ok, info, warn, error. El color nunca es lo único que lo distingue. */

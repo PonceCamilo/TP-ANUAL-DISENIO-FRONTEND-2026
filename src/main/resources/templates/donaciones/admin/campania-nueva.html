@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{comun/fragmentos/base :: pagina('Nueva campaña', ~{::main})}">
+<body>
+<main id="contenido" tabindex="-1">
+  <div class="contenedor">
+    <nav class="migas" aria-label="Ruta"><a th:href="@{/admin/entidades/{id}(id=${entidad.id})}" data-carga><svg th:replace="~{comun/fragmentos/componentes :: ic('arrow-left')}"></svg><span th:text="${entidad.razonSocial}">Entidad</span></a></nav>
+    <div class="encabezado-pagina"><div><h1>Nueva campaña</h1><p th:text="${entidad.razonSocial}"></p></div></div>
+    <form th:replace="~{donaciones/formulario-campania :: formulario(@{/admin/entidades/{e}/campanias(e=${entidad.id})}, @{/admin/entidades/{id}(id=${entidad.id})})}"></form>
+  </div>
+</main>
+</body>
+</html>

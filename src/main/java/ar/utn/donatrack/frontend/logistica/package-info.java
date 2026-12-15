@@ -1,10 +1,10 @@
 /**
  * Pantallas y cliente REST de servicio-logistica.
  *
- * <p>Hoy el front no consume este servicio: el seguimiento de una donación sale del
- * historial de estados que devuelve servicio-donaciones. Cuando haya pantallas de
- * logística (retiros, rutas, entregas) van acá, con la misma forma que los demás
- * servicios: {@code controller/}, {@code services/} y sus plantillas en
- * {@code templates/logistica/}.
+ * <p>La flota del administrador está en {@code /admin/flota}. La revisión de
+ * no recibidas, en {@code /admin/entregas/no-recibidas}. La ruta del chofer,
+ * en {@code /chofer/mi-ruta}: el camión es el {@code camionId} de la sesión.
+ * El mapa de una ruta abierta sigue en {@code /tracking/ruta/{rutaId}}. La
+ * confirmación de la entidad, en {@code /recepcion?donacion=}.
  */
 package ar.utn.donatrack.frontend.logistica;
